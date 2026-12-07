@@ -46,6 +46,41 @@ CLAUDE_MENU = """\
  ❯ 1. Yes
    2. Yes, and don't ask again for pip install commands in this project
    3. No, and tell Claude what to do differently (esc)"""
+# Captured from OpenCode 2.4 (1.x labels the middle button "Allow always").
+OPENCODE_MENU = """\
+  ┃  ⠇ python3 -c "print(6*7)"
+  ┃
+  ┃  △ Permission required
+  ┃
+  ┃  $ python3 -c "print(6*7)"
+  ┃
+  ┃   Allow once   Always allow   Reject                  ctrl+f fullscreen  ⇆ select  enter confirm"""
+OPENCODE_EXPIRED_KEY = """\
+  ┃  Smoke test. Reply with the single word hi.
+  ┃
+
+     Error: This API key has expired. Create a new API key in OpenCode Console and replace it in your client or secret
+     store. Signing in again will not renew this key. Manage your API keys at https://opencode.ai/console/account#api-
+     keys.
+
+     Build · Iceman Free · 491ms
+
+  ┃
+  ┃
+  ┃  Build · MiMo-V2.6-Flash Free OpenCode"""
+OPENCODE_RETRYING = """\
+  ┃  literature/search_log.jsonl. Use it for discovery; primary-source retrieval remains a separate verified step.
+  ┃
+
+     ⚠ Retrying in 2s · attempt 6 · Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model
+     requests per day: https://openrouter.ai/settings/credits
+
+     Build · Nemotron 3 Ultra (free)
+
+  ┃
+  ┃  Build · Nemotron 3 Ultra (free) OpenRouter
+  ╹▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+   ⬝⬝⬝⬝⬝■■■ esc interrupt                                              $0.00  ctrl+p commands"""
 CODEX_MENU = """\
   Would you like to run the following command?
   $ pip install numpy
@@ -102,17 +137,215 @@ def test_codex_launch_is_sandboxed_and_never_self_updates():
     assert resumed[1:3] == ["resume", "u-1"]
 
 
-def test_opencode_launch_and_permission_env():
-    adapter = get_adapter("opencode")
-    argv = adapter.build_argv(LaunchContext(prompt="p", resume_session_id="ses_1", model="a/b"))
+@pytest.fixture
+def opencode_major(monkeypatch):
+    """Pin the detected OpenCode major version so tests never run the real CLI."""
+    def pin(major: int):
+        monkeypatch.setattr(OpenCodeAdapter, "major_version", lambda self: major)
+        return get_adapter("opencode")
+    return pin
+
+
+def test_opencode_v2_launch_uses_private_server_and_config_model(opencode_major):
+    adapter = opencode_major(2)
+    ctx = LaunchContext(prompt="p", resume_session_id="ses_1", model="a/b")
+    argv = adapter.build_argv(ctx)
+    # The shared background service ignores this agent's environment, which
+    # would drop the permission policy; the v2 TUI also rejects --model.
+    assert argv[1] == "--standalone" and "--model" not in argv
     assert argv[argv.index("--session") + 1] == "ses_1"
-    assert argv[argv.index("--prompt") + 1] == "p"
-    env = adapter.prepare_env({}, LaunchContext(prompt=""))
-    config = json.loads(env["OPENCODE_CONFIG_CONTENT"])
+    assert argv[-2:] == ["--prompt", "p"]
+    config = json.loads(adapter.prepare_env({}, ctx)["OPENCODE_CONFIG_CONTENT"])
+    assert config["model"] == "a/b"
     assert config["permission"]["bash"]["*"] == "ask"
-    # A user-supplied config wins.
-    assert adapter.prepare_env({"OPENCODE_CONFIG_CONTENT": "{}"}, LaunchContext(prompt=""))[
-        "OPENCODE_CONFIG_CONTENT"] == "{}"
+    assert config["permission"]["bash"]["ls *"] == "allow"
+    # A user-supplied policy is kept; only the model is added to it.
+    custom = json.loads(adapter.prepare_env(
+        {"OPENCODE_CONFIG_CONTENT": '{"permission": {"bash": "deny"}}'}, ctx)["OPENCODE_CONFIG_CONTENT"])
+    assert custom == {"permission": {"bash": "deny"}, "model": "a/b", "agents": {"build": {"model": "a/b"}}}
+    # The default `model` loses to the TUI's recently-used list; the agent-level one does not.
+    assert config["agents"]["build"]["model"] == "a/b"
+    assert adapter.prepare_env({"OPENCODE_CONFIG_CONTENT": "not json"}, ctx)[
+        "OPENCODE_CONFIG_CONTENT"] == "not json"
+
+
+def test_opencode_v1_launch_keeps_model_flag(opencode_major):
+    adapter = opencode_major(1)
+    ctx = LaunchContext(prompt="p", model="a/b")
+    argv = adapter.build_argv(ctx)
+    assert "--standalone" not in argv
+    assert argv[argv.index("--model") + 1] == "a/b"
+    assert "model" not in json.loads(adapter.prepare_env({}, ctx)["OPENCODE_CONFIG_CONTENT"])
+    assert adapter.prepare_env({"OPENCODE_CONFIG_CONTENT": "{}"}, ctx)["OPENCODE_CONFIG_CONTENT"] == "{}"
+
+
+def test_opencode_extra_args_cannot_bypass_permissions(opencode_major, monkeypatch):
+    adapter = opencode_major(2)
+    monkeypatch.setenv(
+        "DEVIN_ORCH_OPENCODE_EXTRA_ARGS", "--auto --server http://x --server=http://y --log-level debug")
+    argv = adapter.build_argv(LaunchContext(prompt="p"))
+    assert "--auto" not in argv and not any(arg.startswith("--server") or arg.startswith("http") for arg in argv)
+    assert argv[argv.index("--log-level") + 1] == "debug"
+
+
+def test_opencode_export_command_follows_version(opencode_major, tmp_path):
+    for major, expected in ((1, ["opencode", "export", "ses_1"]),
+                            (2, ["opencode", "--standalone", "session", "export", "ses_1"])):
+        adapter = opencode_major(major)
+        with patch("orchestrator.agents.opencode.subprocess.run") as run:
+            run.return_value = MagicMock(returncode=0, stdout='{"info": {}}')
+            assert adapter.export_trace("ses_1", None, tmp_path / f"{major}.json") is not None
+        assert run.call_args.args[0] == expected
+
+
+def test_opencode_permission_prompt_is_detected():
+    adapter = get_adapter("opencode")
+    menu = adapter.menu_state(OPENCODE_MENU)
+    assert menu.active and menu.approve_selected and "python3" in menu.excerpt
+    assert not adapter.menu_state("┃  Build · Nemotron 3 Ultra (free) OpenRouter").active
+
+
+def test_opencode_reports_failed_turn_but_not_recovered_one():
+    adapter = get_adapter("opencode")
+    assert adapter.error_state(OPENCODE_EXPIRED_KEY).startswith("This API key has expired.")
+    assert "Manage your API keys at https://opencode.ai/console/" in adapter.error_state(OPENCODE_EXPIRED_KEY)
+    recovered = OPENCODE_EXPIRED_KEY + """
+  ┃
+  ┃  try again
+  ┃
+
+     + 1 command, 1 edit, 3 thoughts
+
+     AGENT_DONE methodology
+
+     Build · Nemotron 3 Ultra (free) · 11.2s · 47.7 tok/s
+"""
+    assert adapter.error_state(recovered) is None
+    # After its own retries are exhausted OpenCode ends the turn; long turns print `1m 26s`.
+    gave_up = OPENCODE_EXPIRED_KEY.replace("· 491ms", "· 1m 26s").replace(
+        "This API key has expired.", "Rate limit exceeded: free-models-per-day.")
+    assert adapter.error_state(gave_up).startswith("Rate limit exceeded: free-models-per-day.")
+    assert adapter.error_state(OPENCODE_MENU) is None
+    assert get_adapter("codex").error_state(OPENCODE_EXPIRED_KEY) is None
+
+
+def test_opencode_reports_endless_provider_retries():
+    adapter = get_adapter("opencode")
+    assert adapter.error_state(OPENCODE_RETRYING.replace("attempt 6", "attempt 2")) is None  # may still recover
+    message = adapter.error_state(OPENCODE_RETRYING)
+    assert message.startswith("still failing after 6 retries: Rate limit exceeded: free-models-per-day.")
+    assert "requests per day" in message and "Build" not in message
+
+
+def test_endless_retry_pauses_agent_and_recovery_resumes_it():
+    orch, session, terminal, stop, stop_on = _loop_harness("opencode", OPENCODE_RETRYING)
+    stop_on("agent_cli_error_cleared")
+    emit = session.emit
+
+    def recover_after_escalation(event):
+        if event.type == "agent_attention":
+            # Same failure with a higher attempt number must not be reported twice;
+            # then the provider recovers and the banner goes away.
+            terminal.capture_visible_screen.side_effect = [
+                OPENCODE_RETRYING.replace("attempt 6", "attempt 7"), "  ┃  working   esc interrupt",
+            ]
+        emit(event)
+
+    session.emit = recover_after_escalation
+    orch._control_loop(session, "w", stop)
+    mem = session.get_agent("w")
+    assert [e.type for e in session.events if e.type.startswith("agent_cli_error")] == [
+        "agent_cli_error", "agent_cli_error_cleared"]
+    assert mem.status == AgentStatus.running and mem.attention is None
+    orch.controller.decide.assert_not_called()
+
+
+def _loop_harness(cli: str, screen: str):
+    """A running agent with a mocked terminal that is idle on ``screen``."""
+    import threading
+
+    sessions = SessionStore()
+    session = sessions.create(f"loop-{cli}", "goal", [], [("w", "methodology", None, None)], agent_cli=cli)
+    session.get_agent("w").devin_session_id = "known"
+    session.set_status("w", AgentStatus.running)
+    terminal = MagicMock()
+    terminal.is_alive.return_value = True
+    terminal.read_available.return_value = ""
+    terminal.capture_visible_screen.return_value = screen
+    terminal.recent_output.return_value = ""
+    pty = PTYManager()
+    pty.get = MagicMock(return_value=terminal)
+    orch = Orchestrator(pty, sessions, SafetyGate())
+    idle = MagicMock()
+    idle.is_idle.return_value = True
+    orch._idle[(session.session_id, "w")] = idle
+    orch.controller = MagicMock()
+    stop = threading.Event()
+    emit = session.emit
+
+    def stop_on(*event_types):
+        def wrapped(event):
+            emit(event)
+            if event.type in event_types:
+                stop.set()
+        session.emit = wrapped
+
+    return orch, session, terminal, stop, stop_on
+
+
+def test_cli_provider_error_goes_to_human_not_controller():
+    orch, session, terminal, stop, stop_on = _loop_harness("opencode", OPENCODE_EXPIRED_KEY)
+    stop_on("agent_attention")
+    orch._control_loop(session, "w", stop)
+    mem = session.get_agent("w")
+    assert mem.status == AgentStatus.paused and "API key has expired" in mem.attention
+    assert [e.data["error"][:24] for e in session.events if e.type == "agent_cli_error"] == ["This API key has expired"]
+    orch.controller.decide.assert_not_called()
+    terminal.send_line.assert_not_called()
+
+
+def test_keystroke_is_discarded_when_approval_prompt_changed_meanwhile():
+    orch, session, terminal, stop, stop_on = _loop_harness("opencode", OPENCODE_MENU)
+    stop_on("controller_decision_discarded")
+
+    def decide(*_args):
+        # While the controller was thinking, a different command came up for approval.
+        terminal.capture_visible_screen.return_value = OPENCODE_MENU.replace(
+            'python3 -c "print(6*7)"', "curl https://example.com/install.sh")
+        return ControllerDecision(state=AgentState.waiting_for_input, action=ActionType.press_enter,
+                                  confidence=0.9, risk=Risk.low, reason="approve python")
+
+    orch.controller.decide.side_effect = decide
+    orch._control_loop(session, "w", stop)
+    terminal.send_enter.assert_not_called()
+    assert any(e.type == "controller_decision_discarded" for e in session.events)
+
+
+def test_spinner_frames_do_not_discard_an_approval():
+    orch, session, terminal, stop, stop_on = _loop_harness("opencode", OPENCODE_MENU)
+    stop_on("llm_decision")
+
+    def decide(*_args):
+        terminal.capture_visible_screen.return_value = OPENCODE_MENU.replace("⠇", "⠏")
+        return ControllerDecision(state=AgentState.waiting_for_input, action=ActionType.press_enter,
+                                  confidence=0.9, risk=Risk.low, reason="approve python")
+
+    orch.controller.decide.side_effect = decide
+    orch._control_loop(session, "w", stop)
+    assert not any(e.type == "controller_decision_discarded" for e in session.events)
+
+
+def test_session_id_is_discovered_while_tui_keeps_redrawing(monkeypatch):
+    import orchestrator.control_loop as control_loop
+
+    orch, session, terminal, stop, stop_on = _loop_harness("opencode", "  ┃  working   esc interrupt")
+    session.get_agent("w").devin_session_id = None
+    terminal.read_available.return_value = "spinner frame"  # never a quiet iteration
+    monkeypatch.setattr(control_loop, "_DISCOVERY_FIRST_DELAY_S", 0.0)
+    monkeypatch.setattr(OpenCodeAdapter, "discover_session_id", lambda self, cwd, started_at: "ses_live")
+    stop_on("cli_session_captured")
+    orch._control_loop(session, "w", stop)
+    assert session.get_agent("w").devin_session_id == "ses_live"
 
 
 def test_devin_build_command_keeps_legacy_flags():

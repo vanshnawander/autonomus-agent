@@ -10,6 +10,7 @@ CLI-agnostic and asks the adapter for everything that differs between tools:
                       update prompts) that must never be left to the LLM
     menu_state        detection of the CLI's tool-approval menu
     busy              CLI-specific "still working" indicators for idle detection
+    error_state       provider/auth failures the CLI reports instead of working
     session ids       capture / discovery of a resumable CLI session id
     export_trace      best-effort copy of the CLI's own transcript
 
@@ -169,6 +170,16 @@ class AgentAdapter:
             return False
         tail = "\n".join(screen_lines(screen)[-6:]).lower()
         return any(marker in tail for marker in self.busy_markers)
+
+    def error_state(self, screen: str) -> Optional[str]:
+        """Return the message of a provider/auth failure the CLI is showing.
+
+        Used for errors the agent cannot recover from by itself (expired API
+        key, missing login, exhausted quota), including ones the CLI retries
+        forever behind a busy indicator. The control loop pauses the agent and
+        asks a human; it resumes by itself if the error disappears.
+        """
+        return None
 
     # ------------------------------------------------------------------ sessions
 

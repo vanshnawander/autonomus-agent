@@ -53,7 +53,7 @@ Choose the CLI for a whole run, or per agent, and mix them in one run. For examp
 | [Devin CLI](https://devin.ai) | `devin` | ✅ | Reference integration (current default). |
 | [Claude Code](https://claude.com/claude-code) | `claude-code` | ✅ | Session ID assigned at launch; folder trust handled automatically. |
 | [Codex CLI](https://github.com/openai/codex) | `codex` | ✅ | Sandboxed to the workspace; its self-update prompt is always skipped. |
-| [OpenCode](https://opencode.ai) | `opencode` | ✅ | Works with any provider configured in OpenCode. |
+| [OpenCode](https://opencode.ai) | `opencode` | ✅ | OpenCode 2.x and 1.x. Works with any provider configured in OpenCode, including free models. |
 
 You can add other CLIs as plugins without touching the orchestrator core. See **[docs/AGENT_PLUGINS.md](docs/AGENT_PLUGINS.md)** for per-CLI settings, known limits, and how to write a plugin.
 
@@ -163,7 +163,7 @@ All settings are environment variables, usually set in `.env`. [`.env.example`](
 | `DEVIN_ORCH_LLM_MODEL` | `z-ai/glm-5.3-flash` | Controller model. |
 | `DEVIN_ORCH_LLM_BASE_URL` | OpenRouter | Any OpenAI-compatible endpoint. |
 | `DEVIN_ORCH_AGENT_CLI` | `devin` | Default CLI: `devin`, `claude-code`, `codex`, `opencode`. |
-| `DEVIN_ORCH_<CLI>_MODEL` | CLI's own default | Model per CLI, e.g. `DEVIN_ORCH_CLAUDE_CODE_MODEL=opus`, `DEVIN_ORCH_CODEX_MODEL=…`. Devin uses `DEVIN_ORCH_DEVIN_MODEL` (default `swe-2-high`). |
+| `DEVIN_ORCH_<CLI>_MODEL` | CLI's own default | Model per CLI, e.g. `DEVIN_ORCH_CLAUDE_CODE_MODEL=opus`, `DEVIN_ORCH_OPENCODE_MODEL=openrouter/…`. Devin uses `DEVIN_ORCH_DEVIN_MODEL` (default `swe-2-high`). |
 | `DEVIN_ORCH_<CLI>_COMMAND` | `devin` / `claude` / `codex` / `opencode` | Path to the CLI if it is not on `PATH`. |
 | `DEVIN_ORCH_WORKSPACE_ROOT` | `./runs` | Where project workspaces are created. |
 | `SEARXNG_URL` | `http://127.0.0.1:8080` | Local search endpoint. |
@@ -185,7 +185,7 @@ DEVIN_ORCH_DEVIN_EXTRA_ARGS=--respect-workspace-trust false
 DEVIN_ORCH_EXPORT_TRACES=true
 # DEVIN_ORCH_CLAUDE_CODE_MODEL=opus
 # DEVIN_ORCH_CODEX_MODEL=gpt-5-codex
-# DEVIN_ORCH_OPENCODE_MODEL=anthropic/claude-sonnet-4-5
+# DEVIN_ORCH_OPENCODE_MODEL=openrouter/z-ai/glm-5.3-flash
 
 DEVIN_ORCH_WORKSPACE_ROOT=/absolute/path/to/autonomus-agent/runs
 DEVIN_ORCH_PYTHON=/absolute/path/to/envs/research-agents/bin/python
@@ -197,6 +197,19 @@ DEVIN_ORCH_SERVERS_FILE=/absolute/path/to/autonomus-agent/servers.json
 </details>
 
 The dashboard never needs or sees your keys.
+
+### Running at no cost
+
+The whole pipeline can run on free models with OpenCode and one OpenRouter key:
+
+~~~dotenv
+OPENROUTER_API_KEY=sk-or-v1-...
+DEVIN_ORCH_AGENT_CLI=opencode
+DEVIN_ORCH_OPENCODE_MODEL=openrouter/nvidia/nemotron-3-ultra-550b-a55b:free
+DEVIN_ORCH_LLM_MODEL=nvidia/nemotron-3-ultra-550b-a55b:free
+~~~
+
+Free model ids change often: list the current ones with `opencode --standalone models | grep free`. Free models are rate-limited and slow (a reply can take a minute or more), so use them to try the system, not for a real study. Details: [docs/AGENT_PLUGINS.md](docs/AGENT_PLUGINS.md#opencode-2).
 
 ## Where results go
 
@@ -243,7 +256,9 @@ The active stage's agent picks up its previous CLI conversation (`devin -r`, `cl
 - **People approve risky actions.** Destructive commands, secret access, pushes, publishing, deployments, and remote access always need a person.
 - **Only markers advance stages.** Stages advance on exact markers printed by the agent, never on the controller's opinion.
 - **One-time approvals only.** On CLI approval menus, the controller may only pick the one-time option, never "don't ask again" or "allow always".
-- **Bypass flags are stripped.** Permission-bypass flags (e.g. `--dangerously-skip-permissions`) are removed from any CLI's extra arguments.
+- **Bypass flags are stripped.** Permission-bypass flags (e.g. `--dangerously-skip-permissions`, OpenCode's `--auto`) are removed from any CLI's extra arguments.
+- **Approvals match what was reviewed.** If the approval prompt changes while the controller is deciding, its keystroke is discarded and the new prompt is evaluated from scratch.
+- **The controller supervises, it does not do the work.** It may not type commands or deliverables for an agent, and a CLI that reports a provider or login error is handed to a person.
 - **Adversarial review.** The critic attacks reasoning, novelty, confounds, code paths, and evidence. The reviewer then independently accepts or rejects. Either can send work back.
 - **Reproducibility.** Agents record sources, commands, versions, hashes, seeds, failed runs, and claim-to-evidence mappings.
 
@@ -312,7 +327,9 @@ JSON
 |---|---|
 | Dashboard missing or out of date | Run `npm run build` in `dashboard/`, restart the server, and hard-refresh the browser. |
 | "CLI is not installed" when creating a run | Install the CLI, put it on `PATH`, or set `DEVIN_ORCH_<CLI>_COMMAND`. `GET /agent-clis` shows what the server sees. |
-| Agent fails on its first reply | That CLI's own model or login is wrong. Set `DEVIN_ORCH_<CLI>_MODEL` or log in to the CLI again. |
+| Agent fails on its first reply | That CLI's own model or login is wrong. Set `DEVIN_ORCH_<CLI>_MODEL` or log in to the CLI again. With OpenCode the run pauses and shows the CLI's error under **Action needed**. |
+| OpenCode says "This API key has expired" | Your OpenCode key (used by `opencode/...` models) has expired. Create a new one in the OpenCode console and run `opencode auth login`, or switch to another provider's model such as `openrouter/...`. |
+| OpenCode ignores the model or permission settings | You are on OpenCode 2 with an old checkout. Update this repository: agents must start with `--standalone`, which current versions do automatically. |
 | Devin won't start | Run `devin models list` and check that your configured model is available. |
 | Autonomous run refused | Set the controller key in `.env`. |
 | Search fails | Check SearXNG: `curl 'http://127.0.0.1:8080/search?q=test&format=json'`. |

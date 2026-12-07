@@ -651,12 +651,11 @@ while True:
         orch.start_agent(sess, "worker")
         psess = pty.get("worker", "quiet-prompt")
         assert psess is not None
+        # The control loop owns the PTY: reading it from this thread as well
+        # races with the loop (pexpect is not thread-safe) and loses output.
         assert _block_until(
-            lambda: (
-                psess.read_available() is not None
-                and "controller-reached-prompt" in psess.recent_output(20)
-            ),
-            timeout=5,
+            lambda: "controller-reached-prompt" in psess.recent_output(20),
+            timeout=10,
         )
         assert controller.calls >= 1
         print("  [ok] a stable prompt with no new bytes triggered a controller action")

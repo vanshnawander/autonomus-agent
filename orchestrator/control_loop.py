@@ -59,8 +59,25 @@ _QUESTION_RE = re.compile(_DECOR + r"AGENT_QUESTION:\s*(.+?)" + _TRAIL, re.IGNOR
 _APPROVE_RE = re.compile(_DECOR + r"APPROVE\s+([A-Za-z0-9_-]+)" + _TRAIL, re.IGNORECASE | re.MULTILINE)
 _REJECT_RE = re.compile(_DECOR + r"REJECT\s+([A-Za-z0-9_-]+):\s*(.+?)" + _TRAIL, re.IGNORECASE | re.MULTILINE)
 
-# Minimum seconds between session-id discovery scans (subprocess/filesystem).
+# Minimum seconds between session-id discovery scans (subprocess/filesystem),
+# and the delay before the first one.
 _DISCOVERY_INTERVAL_S = 10.0
+_DISCOVERY_FIRST_DELAY_S = 4.0
+# Spinner glyphs and counters change while a prompt is otherwise identical.
+_MENU_NOISE_RE = re.compile(r"[\u2800-\u28ff]|\d+")
+
+
+# Actions that type into the terminal and can therefore answer a prompt.
+_KEYSTROKE_ACTIONS = frozenset({
+    ActionType.send_text, ActionType.send_line, ActionType.press_enter, ActionType.press_key,
+})
+
+
+def _menu_fingerprint(menu) -> Optional[str]:
+    """Identity of the approval prompt on screen; None when there is none."""
+    if not menu.active:
+        return None
+    return " ".join(_MENU_NOISE_RE.sub("", menu.excerpt).split())
 
 
 class Orchestrator:
@@ -229,7 +246,9 @@ class Orchestrator:
                 approval_mode=session.approval_mode.value,
                 new_session_id=new_session_id,
             )
-        launch_ctx = LaunchContext(prompt="", cwd=mem.cwd, approval_mode=session.approval_mode.value)
+        launch_ctx = LaunchContext(
+            prompt="", cwd=mem.cwd, approval_mode=session.approval_mode.value, model=mem.model,
+        )
         env = adapter.prepare_env(os.environ.copy(), launch_ctx)
         sess = self.pty.create(agent_id, command, cwd=mem.cwd, project_id=session.session_id, env=env)
         sess.start()
@@ -445,7 +464,9 @@ class Orchestrator:
         adapter = get_adapter(session.cli_for(agent_id))
         trusted_workspace = self._trusted_workspace(mem.cwd)
         last_startup_action_at = 0.0
-        last_discovery_at = time.time()
+        last_discovery_at = time.time() - _DISCOVERY_INTERVAL_S + _DISCOVERY_FIRST_DELAY_S
+        cli_error_reported: Optional[str] = None
+        cli_error_question: Optional[str] = None
 
         while not stop_evt.is_set():
             # 0. Per-agent hard timeout check.
@@ -465,6 +486,26 @@ class Orchestrator:
             out = sess.read_available()
             visible_now = sess.capture_visible_screen()
             confirmation_menu_active = adapter.menu_state(visible_now).active
+
+            # 1b. CLIs that do not print their session id are polled for it.
+            # This runs whether or not there is output: a TUI redraws its
+            # spinner continuously, and a short stage would otherwise finish
+            # without a resumable id or an exported transcript.
+            if (
+                not mem.devin_session_id
+                and adapter.name != "devin"
+                and adapter.capabilities.session_id_capture
+                and time.time() - last_discovery_at >= _DISCOVERY_INTERVAL_S
+            ):
+                last_discovery_at = time.time()
+                try:
+                    found = adapter.discover_session_id(mem.cwd, mem.started_at)
+                except Exception:  # noqa: BLE001 - discovery is best-effort
+                    log.exception("Session discovery failed for %s", agent_id)
+                    found = None
+                if found:
+                    self._record_cli_session_id(session, agent_id, adapter.name, found)
+
             if out:
                 idle.update(sess)
                 # Persist every raw byte the terminal emitted.
@@ -538,6 +579,40 @@ class Orchestrator:
                 self._finalize_agent_summary(session, agent_id, status="error")
                 return
 
+            # 2a. A provider/auth failure reported by the CLI (expired key,
+            # missing login, exhausted quota) is not something the controller
+            # can type its way out of, and a CLI that retries it forever still
+            # looks busy. Hand each new failure to a human instead.
+            cli_error = None if confirmation_menu_active else adapter.error_state(visible_now)
+            cli_error_key = _MENU_NOISE_RE.sub("", cli_error) if cli_error else None
+            if cli_error_key and cli_error_key != cli_error_reported and mem.status != AgentStatus.paused:
+                cli_error_reported = cli_error_key
+                cli_error_question = (
+                    f"{adapter.display_name} reported an error: {cli_error} "
+                    "Fix the CLI's credentials, quota, or model, then restart or resume this agent."
+                )
+                session.set_attention(agent_id, cli_error_question)
+                session.set_status(agent_id, AgentStatus.paused)
+                session.emit(Event(
+                    type="agent_cli_error", session_id=session.session_id, agent_id=agent_id,
+                    data={"cli": adapter.name, "error": cli_error},
+                ))
+                session.emit(Event(
+                    type="agent_attention", session_id=session.session_id, agent_id=agent_id,
+                    data={"question": cli_error_question, "source": "adapter"},
+                ))
+                continue
+            if cli_error_key is None and cli_error_reported is not None:
+                cli_error_reported = None
+                if mem.status == AgentStatus.paused and mem.attention == cli_error_question:
+                    # The CLI recovered by itself (a transient rate limit).
+                    session.set_attention(agent_id, None)
+                    session.set_status(agent_id, AgentStatus.running)
+                    session.emit(Event(
+                        type="agent_cli_error_cleared", session_id=session.session_id, agent_id=agent_id,
+                        data={"cli": adapter.name},
+                    ))
+
             # Paused agents still drain output and detect process exit, but do
             # not repeatedly call the controller or replay an escalation.
             if mem.status == AgentStatus.paused:
@@ -566,22 +641,6 @@ class Orchestrator:
                 stop_evt.wait(settings.poll_interval_s)
                 continue
 
-            # 2c. CLIs that do not print their session id are polled for it.
-            if (
-                not mem.devin_session_id
-                and adapter.name != "devin"
-                and adapter.capabilities.session_id_capture
-                and time.time() - last_discovery_at >= _DISCOVERY_INTERVAL_S
-            ):
-                last_discovery_at = time.time()
-                try:
-                    found = adapter.discover_session_id(mem.cwd, mem.started_at)
-                except Exception:  # noqa: BLE001 - discovery is best-effort
-                    log.exception("Session discovery failed for %s", agent_id)
-                    found = None
-                if found:
-                    self._record_cli_session_id(session, agent_id, adapter.name, found)
-
             # 3. Sample screen stability even when no new bytes arrive. Quiet
             # prompts are stable precisely because read_available() returned empty.
             idle.update(sess)
@@ -599,9 +658,22 @@ class Orchestrator:
             recent = sess.recent_output(20)
             run_key = self._run_key(session.session_id, agent_id)
             input_version = self._input_versions.get(run_key, 0)
+            menu_asked = _menu_fingerprint(adapter.menu_state(visible))
             decision = self.controller.decide(snapshot, visible, recent)
             if stop_evt.is_set():
                 return
+            if (
+                decision.action in _KEYSTROKE_ACTIONS
+                and _menu_fingerprint(adapter.menu_state(sess.capture_visible_screen())) != menu_asked
+            ):
+                # The controller can take tens of seconds. A keystroke chosen
+                # for one approval prompt must never land on a different one
+                # (or on the composer after the prompt went away).
+                session.emit(Event(type="controller_decision_discarded",
+                    session_id=session.session_id, agent_id=agent_id,
+                    data={"reason": "the approval prompt changed while the controller was deciding"}))
+                idle.reset()
+                continue
             if self._input_versions.get(run_key, 0) != input_version:
                 # A human acted while the network call was in flight. Its old
                 # terminal snapshot can no longer authorize input or a pause.
@@ -681,11 +753,7 @@ class Orchestrator:
 
             # 6. Safety-gate any keystroke that could answer/approve a terminal
             # prompt. Risk is derived from both the key and visible context.
-            approval_actions = {
-                ActionType.send_text, ActionType.send_line, ActionType.press_enter,
-                ActionType.press_key,
-            }
-            if decision.action in approval_actions:
+            if decision.action in _KEYSTROKE_ACTIONS:
                 ok, approval = self.safety.check(
                     session.session_id,
                     agent_id,

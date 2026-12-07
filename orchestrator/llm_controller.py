@@ -97,6 +97,10 @@ class LLMController:
             if settings.llm_max_tokens > 0:
                 request["max_tokens"] = settings.llm_max_tokens
             resp = self._client.chat.completions.create(**request)
+            if not getattr(resp, "choices", None):
+                # Some gateways answer HTTP 200 with an error body and no choices.
+                detail = getattr(resp, "error", None) or "empty response"
+                raise RuntimeError(f"provider returned no choices: {detail}")
             raw = resp.choices[0].message.content or "{}"
             data = json.loads(raw)
             decision = ControllerDecision.model_validate(data)

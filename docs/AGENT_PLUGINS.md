@@ -5,11 +5,11 @@ The orchestrator drives terminal coding agents through adapter plugins in `orche
 | CLI | Key | Launch | Resume | Session id | Trace copy |
 |---|---|---|---|---|---|
 | Devin CLI | `devin` | `devin --permission-mode auto\|smart -- <prompt>` | `-r <id>` | printed / `--export` trace | `--export` at launch |
-| OpenCode | `opencode` | `opencode --prompt <prompt>` | `--session <id>` | `opencode session list` | `opencode export <id>` |
+| OpenCode | `opencode` | `opencode --standalone --prompt <prompt>` (model set through injected config) | `--session <id>` | `opencode session list` | `opencode session export <id>` |
 | Codex CLI | `codex` | `codex --sandbox workspace-write --ask-for-approval on-request -- <prompt>` | `codex resume <id>` | `~/.codex/sessions` rollout | rollout file |
 | Claude Code | `claude-code` | `claude --session-id <uuid> --permission-mode acceptEdits -- <prompt>` | `--resume <id>` | assigned at launch | `~/.claude/projects/*/<id>.jsonl` |
 
-Verified against Devin 3000.11, OpenCode 1.18, Codex 0.164, and Claude Code 2.1.
+Verified against Devin 3000.11, OpenCode 2.4 (1.x is still supported: the adapter detects the installed major version), Codex 0.164, and Claude Code 2.1.
 
 ## Choosing a CLI
 
@@ -28,13 +28,13 @@ Each adapter reads `DEVIN_ORCH_<KEY>_COMMAND`, `_MODEL`, and `_EXTRA_ARGS`, wher
 DEVIN_ORCH_CLAUDE_CODE_MODEL=opus
 DEVIN_ORCH_CLAUDE_CODE_PERMISSION_MODE=acceptEdits
 DEVIN_ORCH_CODEX_MODEL=gpt-5-codex
-DEVIN_ORCH_OPENCODE_MODEL=anthropic/claude-sonnet-4-5
+DEVIN_ORCH_OPENCODE_MODEL=openrouter/z-ai/glm-5.3-flash   # any id from `opencode models`
 DEVIN_ORCH_OPENCODE_COMMAND=/opt/opencode/bin/opencode
 ~~~
 
 Devin keeps its existing `DEVIN_ORCH_DEVIN_COMMAND`, `DEVIN_ORCH_DEVIN_MODEL`, and `DEVIN_ORCH_DEVIN_EXTRA_ARGS`.
 
-Extra args can add flags but cannot remove the approval boundary: adapters drop permission-bypass flags such as `--dangerously-skip-permissions`, `--dangerously-bypass-approvals-and-sandbox`, `-p/--print`, and Devin's `--permission-mode`.
+Extra args can add flags but cannot remove the approval boundary: adapters drop permission-bypass flags such as `--dangerously-skip-permissions`, `--dangerously-bypass-approvals-and-sandbox`, `-p/--print`, Devin's `--permission-mode`, and OpenCode's `--auto` and `--server`.
 
 ## Behaviour that is handled for you
 
@@ -43,10 +43,34 @@ Extra args can add flags but cannot remove the approval boundary: adapters drop 
 - **Busy detection.** Adapter busy markers (`esc to interrupt`, `esc interrupt`) keep the controller from acting mid-response.
 - **Markers.** `AGENT_DONE`, `APPROVE`, `REJECT`, and `AGENT_QUESTION` are recognised behind TUI decorations (`●`, `⏺`, `•`, `┃`) and on the rendered screen. Prompt-echo prefixes (`❯`, `›`, `>`) are not accepted.
 - **Environment.** Claude Code children drop inherited Claude Code session markers, so an orchestrator started from inside Claude Code still produces normal, resumable sessions. OpenCode receives a permission policy through `OPENCODE_CONFIG_CONTENT` (edits allowed, read-only shell commands allowed, all other shell commands ask) unless you set that variable yourself.
+- **CLI errors.** When a CLI reports a provider or login failure instead of working (for example an expired API key), the agent is paused and the run shows **Needs you** with the error text. The controller is not asked to type its way around it.
+- **Stale decisions.** The controller can take many seconds to answer. If the approval prompt on screen changed in the meantime, its keystroke is discarded and the new screen is evaluated, so an approval never lands on a different command.
+
+## OpenCode 2
+
+OpenCode 2 differs from 1.x in ways the adapter handles for you:
+
+- **Private server per agent.** The v2 TUI normally attaches to a shared background service, which keeps the environment it was started with. The permission policy and the provider keys from the orchestrator's `.env` would not reach it, so every agent is launched with `--standalone`.
+- **Model selection.** The v2 TUI has no `--model` flag. The adapter sets the model in the injected config, both as the default `model` and on the `build` agent. The agent-level setting matters: the default alone can lose to OpenCode's "recently used" list.
+- **Provider keys.** Keys in the orchestrator's environment (for example `OPENROUTER_API_KEY` from `.env`) are visible to OpenCode, so `openrouter/...` models work without `opencode auth login`. OpenCode's own `opencode/...` models need a valid OpenCode key.
+
+### Running on free models
+
+`opencode --standalone models | grep free` lists free models for the providers you have keys for. A setup that costs nothing:
+
+~~~dotenv
+OPENROUTER_API_KEY=sk-or-v1-...
+DEVIN_ORCH_AGENT_CLI=opencode
+DEVIN_ORCH_OPENCODE_MODEL=openrouter/nvidia/nemotron-3-ultra-550b-a55b:free
+DEVIN_ORCH_LLM_MODEL=nvidia/nemotron-3-ultra-550b-a55b:free   # controller
+~~~
+
+Free models are rate-limited and can take a minute or more per reply; the run waits rather than failing. Free model ids change often, so check the list before relying on one.
 
 ## Known limits
 
 - OpenCode highlights the selected permission button with colour only, which is lost in screen rendering. The adapter assumes the default "Allow once" selection.
+- `error_state` is implemented for OpenCode only. Other CLIs' provider errors still reach the controller, which is instructed to ask a human.
 - Codex runs `workspace-write` with network access enabled because literature and verification stages need it. Use `DEVIN_ORCH_CODEX_EXTRA_ARGS` with a Codex profile for stricter sandboxes.
 - Each CLI must already be authenticated, with a model your account can use. For example, a Codex config whose default model your plan does not support fails on the first turn; set `DEVIN_ORCH_CODEX_MODEL`.
 
@@ -92,6 +116,7 @@ Hooks:
 | `startup_action(screen, trusted_workspace)` | Keys for known first-run dialogs. |
 | `menu_state(screen)` | Detect the approval menu and whether its one-time option is selected. |
 | `busy(screen)` | Whether the CLI is still working. Defaults to `busy_markers`. |
+| `error_state(screen)` | Message of a provider/login failure shown on an idle screen, or `None`. The run pauses and asks a human. |
 | `extract_session_id(text)` / `discover_session_id(cwd, started_at)` | Find the resumable session id. |
 | `export_trace(session_id, cwd, dest)` | Copy the CLI's transcript into `logs/<session>/traces/`. |
 
