@@ -1,0 +1,1865 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Run research projects with terminal coding agents, checked by a critic, a reviewer and you.">
+      
+      
+      
+        <link rel="canonical" href="https://vanshnawander.github.io/autonomus-agent/latest/UI_GUIDE/">
+      
+      
+        <link rel="prev" href="../getting-started/">
+      
+      
+        <link rel="next" href="../results/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+    
+    
+      
+        <title>Dashboard guide - Autonomous Research Orchestrator</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+    
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#dashboard-guide" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden>
+        
+      </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href=".." title="Autonomous Research Orchestrator" class="md-header__button md-logo" aria-label="Autonomous Research Orchestrator" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m12.36 6 .4 2H18v6h-3.36l-.4-2H7V6zM14 4H5v17h2v-7h5.6l.4 2h7V6h-5.6"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Autonomous Research Orchestrator
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Dashboard guide
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/vanshnawander/autonomus-agent" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    vanshnawander/autonomus-agent
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="Autonomous Research Orchestrator" class="md-nav__button md-logo" aria-label="Autonomous Research Orchestrator" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m12.36 6 .4 2H18v6h-3.36l-.4-2H7V6zM14 4H5v17h2v-7h5.6l.4 2h7V6h-5.6"/></svg>
+
+    </a>
+    Autonomous Research Orchestrator
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/vanshnawander/autonomus-agent" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    vanshnawander/autonomus-agent
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Use it
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Use it
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../getting-started/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting started
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dashboard guide
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dashboard guide
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#start-the-dashboard" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Start the dashboard
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#finding-your-way-around" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Finding your way around
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#work" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Work
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Work">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#dashboard" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Dashboard
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#projects" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Projects
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#approvals" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Approvals
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#agents" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Agents
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#start-a-project" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Start a project
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-project-page" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The project page
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="The project page">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#sending-a-message-to-an-agent" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sending a message to an agent
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-agent-page" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The agent page
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#knowledge" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Knowledge
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Knowledge">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#library" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Library
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#reports" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reports
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#search" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Search
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#administration" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Administration
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Administration">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#compute" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Compute
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#usage" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Usage
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#prompts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Prompts
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#services" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Services
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#settings" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Settings
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#setup" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Setup
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#when-to-step-in" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        When to step in
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#checking-that-a-project-is-really-finished" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Checking that a project is really finished
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#recovering-a-stuck-or-stopped-project" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Recovering a stuck or stopped project
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../results/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Results and recovery
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../troubleshooting/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Troubleshooting
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Set it up
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Set it up
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../configuration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Configuration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../AGENT_PLUGINS/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Agent CLIs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../OPERATIONS/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Operations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    How it works
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    How it works
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ARCHITECTURE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    HTTP API
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../releases/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Versions and releases
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#start-the-dashboard" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Start the dashboard
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#finding-your-way-around" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Finding your way around
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#work" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Work
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Work">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#dashboard" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Dashboard
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#projects" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Projects
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#approvals" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Approvals
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#agents" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Agents
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#start-a-project" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Start a project
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-project-page" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The project page
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="The project page">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#sending-a-message-to-an-agent" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sending a message to an agent
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-agent-page" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The agent page
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#knowledge" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Knowledge
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Knowledge">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#library" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Library
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#reports" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reports
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#search" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Search
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#administration" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Administration
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Administration">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#compute" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Compute
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#usage" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Usage
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#prompts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Prompts
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#services" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Services
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#settings" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Settings
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#setup" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Setup
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#when-to-step-in" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        When to step in
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#checking-that-a-project-is-really-finished" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Checking that a project is really finished
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#recovering-a-stuck-or-stopped-project" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Recovering a stuck or stopped project
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+    <a href="https://github.com/vanshnawander/autonomus-agent/edit/master/docs/UI_GUIDE.md" title="Edit this page" class="md-content__button md-icon" rel="edit">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 20H6V4h7v5h5v3.1l2-2V8l-6-6H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h4zm10.2-7c.1 0 .3.1.4.2l1.3 1.3c.2.2.2.6 0 .8l-1 1-2.1-2.1 1-1c.1-.1.2-.2.4-.2m0 3.9L14.1 23H12v-2.1l6.1-6.1z"/></svg>
+    </a>
+  
+  
+
+
+<h1 id="dashboard-guide">Dashboard Guide<a class="headerlink" href="#dashboard-guide" title="Permanent link">&para;</a></h1>
+<p>Everything in the system can be started, watched and controlled from the dashboard. This guide goes through it page by page.</p>
+<ul>
+<li><a href="#start-the-dashboard">Start the dashboard</a></li>
+<li><a href="#finding-your-way-around">Finding your way around</a></li>
+<li><a href="#work">Work</a>: Dashboard, Projects, Approvals, Agents</li>
+<li><a href="#start-a-project">Start a project</a></li>
+<li><a href="#the-project-page">The project page</a></li>
+<li><a href="#the-agent-page">The agent page</a></li>
+<li><a href="#knowledge">Knowledge</a>: Library, Reports, Search</li>
+<li><a href="#administration">Administration</a>: Compute, Prompts, Services, Settings, Setup</li>
+<li><a href="#when-to-step-in">When to step in</a></li>
+<li><a href="#checking-that-a-project-is-really-finished">Checking that a project is really finished</a></li>
+<li><a href="#recovering-a-stuck-or-stopped-project">Recovering a stuck or stopped project</a></li>
+</ul>
+<h2 id="start-the-dashboard">Start the dashboard<a class="headerlink" href="#start-the-dashboard" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><span class="nb">cd</span><span class="w"> </span>dashboard<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>npm<span class="w"> </span>install<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>npm<span class="w"> </span>run<span class="w"> </span>build<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">cd</span><span class="w"> </span>..
+conda<span class="w"> </span>run<span class="w"> </span>--no-capture-output<span class="w"> </span>-n<span class="w"> </span>research-agents<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>python<span class="w"> </span>-m<span class="w"> </span>uvicorn<span class="w"> </span>orchestrator.app:app<span class="w"> </span>--host<span class="w"> </span><span class="m">127</span>.0.0.1<span class="w"> </span>--port<span class="w"> </span><span class="m">8765</span>
+</code></pre></div>
+<p>Open <strong>http://127.0.0.1:8765/</strong>. After rebuilding the dashboard, reload the page. If a page says that the server can't show something yet, the server is older than the dashboard: restart it.</p>
+<h2 id="finding-your-way-around">Finding your way around<a class="headerlink" href="#finding-your-way-around" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>Sidebar:</strong> every page, in three groups. A badge on <strong>Approvals</strong> counts what is waiting for you, one on <strong>Agents</strong> counts running agents, and one on <strong>Setup</strong> counts problems. The latest projects are listed below. <strong>Collapse</strong> shrinks the sidebar to icons. On phones it opens from the menu button.</li>
+<li><strong>Find anything (Ctrl K or Cmd K):</strong> type part of a name to jump to a page, project or agent, start a project, or search the web.</li>
+<li><strong>Online / Offline / Controller error:</strong> the server's state. Click it to open <strong>Services</strong>.</li>
+<li><strong>Theme:</strong> follows your system. The button next to the server state switches between system, light and dark.</li>
+<li><strong>Links:</strong> the selected tab, report, file and filter are part of the address, so any view can be bookmarked or shared.</li>
+<li><strong>Keyboard:</strong> Tab reaches every control. In a tab bar, the arrow keys, Home and End switch tabs. Esc closes dialogs.</li>
+</ul>
+<h2 id="work">Work<a class="headerlink" href="#work" title="Permanent link">&para;</a></h2>
+<h3 id="dashboard">Dashboard<a class="headerlink" href="#dashboard" title="Permanent link">&para;</a></h3>
+<p><img alt="Dashboard" src="../assets/dashboard.png" /></p>
+<p>The four tiles count what waits for you, running projects, completed projects and reports; click one to open its page. If something needs you, it is listed right below and can be answered there. Then come running and recent projects, templates for a new project, the newest reports and the load on this machine.</p>
+<p>Setup is a single line while everything is ready. It becomes a list of fixes only when something required fails.</p>
+<h3 id="projects">Projects<a class="headerlink" href="#projects" title="Permanent link">&para;</a></h3>
+<p>Every project in one table. Search by name, goal or CLI, filter by status, and click a column header to sort. Each row can be resumed, stopped or archived. Archived projects leave every list but keep their files; the <strong>Archived</strong> filter shows them with a <strong>Restore</strong> button.</p>
+<table>
+<thead>
+<tr>
+<th>Status</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Needs you</strong></td>
+<td>An approval or an agent question is waiting.</td>
+</tr>
+<tr>
+<td><strong>Running</strong></td>
+<td>An agent is working.</td>
+</tr>
+<tr>
+<td><strong>Stopped</strong></td>
+<td>Nothing is running and the project isn't finished. Click <strong>Resume</strong>.</td>
+</tr>
+<tr>
+<td><strong>Completed</strong></td>
+<td>Every stage passed its reviews.</td>
+</tr>
+<tr>
+<td><strong>Failed</strong></td>
+<td>An agent ended with an error. Check its terminal, then resume.</td>
+</tr>
+</tbody>
+</table>
+<p>Removing a project stops its agents. Its files and logs stay on disk.</p>
+<h3 id="approvals">Approvals<a class="headerlink" href="#approvals" title="Permanent link">&para;</a></h3>
+<p>The inbox for everything that waits on a person, across all projects.</p>
+<ul>
+<li><strong>Approval:</strong> the controller wants to press a key or send text that the safety rules flag. You see the risk, the exact input, the terminal text it answers and the controller's reason. <strong>Approve</strong> sends exactly that, once. <strong>Deny</strong> dismisses the prompt. The optional note is recorded with your decision.</li>
+<li><strong>Question:</strong> the agent asked something, or the controller was unsure and escalated. Your reply is typed into the agent's terminal. If the agent isn't running, the reply is saved for its next start.</li>
+</ul>
+<h3 id="agents">Agents<a class="headerlink" href="#agents" title="Permanent link">&para;</a></h3>
+<p>Every agent of every project loaded in the server, with its status, CLI, model and attempts. From a row you can pause, continue, stop or restart the agent, send it a message, or open its terminal.</p>
+<h2 id="start-a-project">Start a project<a class="headerlink" href="#start-a-project" title="Permanent link">&para;</a></h2>
+<p>Click <strong>New project</strong>. Nothing starts until the last step.</p>
+<ol>
+<li><strong>Basics:</strong> the research topic and a template. <em>Full research</em> runs survey, methodology, experiments and paper. <em>Literature survey</em> stops after the survey. <em>Experiments and paper</em> starts from a hypothesis you already have. The project ID and the workspace folder in <code>runs/</code> are filled in for you.</li>
+<li><strong>Brief:</strong> the goal, the constraints (one enforceable rule per line) and <code>PROJECT_BRIEF.md</code>, which every agent reads before acting. It is written from the fields until you edit it. A useful brief names the research question, evidence rules, datasets and licences, baselines and metrics, compute limits, required artifacts and what would count as failure.</li>
+<li><strong>Agents:</strong> the CLI for the project, with the server's default selected. Each agent can use another CLI or model, or get an extra instruction.</li>
+<li><strong>Review:</strong> the approval mode and a last readiness check.</li>
+</ol>
+<table>
+<thead>
+<tr>
+<th>Approval mode</th>
+<th>What happens</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Autonomous</strong></td>
+<td>The controller answers low- and medium-risk prompts. It needs a working controller model.</td>
+</tr>
+<tr>
+<td><strong>Manual</strong></td>
+<td>Medium-risk prompts, such as installing packages, wait for you too.</td>
+</tr>
+</tbody>
+</table>
+<p>High-risk actions (deleting data, pushing, publishing, deploying, touching secrets) wait for a person in both modes. That can't be switched off.</p>
+<h2 id="the-project-page">The project page<a class="headerlink" href="#the-project-page" title="Permanent link">&para;</a></h2>
+<p><img alt="Project page" src="../assets/project.png" /></p>
+<p>The banner says in one sentence what is happening and offers the action that fits: <strong>Resume</strong> or <strong>Stop</strong>. Anything waiting for you appears below it.</p>
+<table>
+<thead>
+<tr>
+<th>Tab</th>
+<th>Contents</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Overview</strong></td>
+<td>The pipeline: each stage with its work, critic and acceptance steps. A linked step opens the report it produced. "Sent back 2×" means reviewers rejected the stage twice; hover to read the latest reason. Below it, the latest reports and the project's agents.</td>
+</tr>
+<tr>
+<td><strong>Library</strong></td>
+<td>Everything the project produced, by stage, with a reading order for each idea. See <a href="#library">Library</a>.</td>
+</tr>
+<tr>
+<td><strong>Reports</strong></td>
+<td>The project's reports by stage, next to a large reader.</td>
+</tr>
+<tr>
+<td><strong>Files</strong></td>
+<td>Everything in <code>outputs/</code> and <code>experiments/</code>, with previews of text, Markdown, JSON, CSV, LaTeX and PDF files.</td>
+</tr>
+<tr>
+<td><strong>Terminal</strong></td>
+<td>The live screen of one agent. Type a line, press Enter, Esc or Ctrl-C, pause, stop or restart it, or send it a message.</td>
+</tr>
+<tr>
+<td><strong>Activity</strong></td>
+<td>What happened, newest first. <strong>Key events</strong> hides routine noise, <strong>Everything</strong> shows all of it, <strong>Raw JSON</strong> shows what was recorded.</td>
+</tr>
+<tr>
+<td><strong>Settings</strong></td>
+<td>Details, side tasks, the project brief, and removing the project. A side task is an extra agent for a one-off job; the pipeline order doesn't change.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="sending-a-message-to-an-agent">Sending a message to an agent<a class="headerlink" href="#sending-a-message-to-an-agent" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Choice</th>
+<th>When to use it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Guide the next step</strong></td>
+<td>The default. The controller reads your note before its next decision; the terminal isn't touched.</td>
+</tr>
+<tr>
+<td><strong>Type it now</strong></td>
+<td>The agent is waiting at its prompt and you want to answer directly.</td>
+</tr>
+<tr>
+<td><strong>Interrupt, then type</strong></td>
+<td>The agent is going the wrong way. Presses Ctrl-C first.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="the-agent-page">The agent page<a class="headerlink" href="#the-agent-page" title="Permanent link">&para;</a></h2>
+<p>Click an agent's name, or <strong>Full record</strong> above its terminal.</p>
+<table>
+<thead>
+<tr>
+<th>Tab</th>
+<th>Contents</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Terminal</strong></td>
+<td>The live screen and controls.</td>
+</tr>
+<tr>
+<td><strong>Summary</strong></td>
+<td>The result, attempts, times, and the ID of the conversation that a restart resumes.</td>
+</tr>
+<tr>
+<td><strong>Output log</strong></td>
+<td>Everything the agent printed.</td>
+</tr>
+<tr>
+<td><strong>Screen replay</strong></td>
+<td>The screens the controller saw, one by one.</td>
+</tr>
+<tr>
+<td><strong>Decisions</strong></td>
+<td>Each controller decision with its risk, confidence and reason.</td>
+</tr>
+<tr>
+<td><strong>Keystrokes</strong></td>
+<td>All input sent, and who sent it: the controller, a person or an automatic startup answer.</td>
+</tr>
+<tr>
+<td><strong>Feedback</strong></td>
+<td>Messages sent to the agent.</td>
+</tr>
+</tbody>
+</table>
+<p>The recorded tabs have an <strong>Attempt</strong> picker. Every retry or revision is kept as its own attempt.</p>
+<h2 id="knowledge">Knowledge<a class="headerlink" href="#knowledge" title="Permanent link">&para;</a></h2>
+<h3 id="library">Library<a class="headerlink" href="#library" title="Permanent link">&para;</a></h3>
+<p><img alt="Library with the reading order of an idea" src="../assets/library.png" /></p>
+<p>Everything a project produced, in one place. Pick the project at the top right, then the stage in the bar: Literature survey, Methodology, Experiments, Paper writing, or Project files.</p>
+<p>The survey stage has three lists:</p>
+<ul>
+<li><strong>Ideas</strong>: each research idea with the papers to read for it, in order. <em>Read first</em> are the papers the idea names as closest work, with the reason and the page to start at. Then come papers cited in the idea's chapter, then related background. If the survey agent wrote its own order (<code>reading_lists.json</code>), that one is used.</li>
+<li><strong>Papers</strong>: every paper, most cited in the survey first, with search and topics.</li>
+<li><strong>Reports</strong>: the survey, the critic's and reviewer's reports, and the working files. The other stages show this list only.</li>
+</ul>
+<p>A paper opens with these views:</p>
+<table>
+<thead>
+<tr>
+<th>View</th>
+<th>What it shows</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Summary</strong></td>
+<td>The agent's note, laid out for reading: a plain-language explanation first, then the question, how it works, what they found and what to be careful about. Long formulas get their own line. Datasets, baselines and metrics are at the side.</td>
+</tr>
+<tr>
+<td><strong>Explained</strong></td>
+<td>A step-by-step explanation written by the assistant from the full paper: each formula with the meaning of its symbols, a small worked example, and the results in a table. Click <strong>Explain this paper</strong> once; it usually takes under a minute and is saved. <strong>Write again</strong> replaces it.</td>
+</tr>
+<tr>
+<td><strong>Paper</strong></td>
+<td>The PDF.</td>
+</tr>
+<tr>
+<td><strong>Side by side</strong></td>
+<td>The summary or the explanation next to the PDF.</td>
+</tr>
+<tr>
+<td><strong>Claims</strong></td>
+<td>What the agents took from the paper. <em>Open page</em> jumps to the source.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Mark as read</strong> keeps your progress on the server; <strong>Previous</strong> and <strong>Next</strong> follow the reading order. Paper ids and page numbers in the text are links.</p>
+<p><img alt="A paper explained step by step" src="../assets/explained.png" /></p>
+<p><strong>Resize any pane</strong> by dragging the divider between the list, the text, the PDF and the assistant. With the keyboard, Tab to a divider and use the arrow keys. Double-click it, or press Home, to go back to the default. Sizes are remembered in your browser. On narrow screens text and PDF are stacked, and the divider moves up and down.</p>
+<p><img alt="Focus mode with a paper and the assistant" src="../assets/focus.png" /></p>
+<p><strong>Focus</strong> fills the screen with what you are reading. Press Esc to leave.</p>
+<p><strong>Ask assistant</strong> opens a chat about the open paper, idea or report. It reads that document, and for a paper also the idea you came from. Page numbers in its answers open that page. Select text in a summary first to ask about that passage; text inside a PDF has to be pasted. Each document keeps its own chat until you clear it. The assistant cannot change files or talk to the agents. Its model is under <strong>Settings</strong>, its instructions under <strong>Prompts</strong>, its tokens under <strong>Usage</strong>.</p>
+<p>Focus and the assistant also work under <strong>Reports</strong>.</p>
+<h3 id="reports">Reports<a class="headerlink" href="#reports" title="Permanent link">&para;</a></h3>
+<p><img alt="Report reader" src="../assets/reports.png" /></p>
+<p>Every report from every project, grouped by project. Search by title, project or stage, or filter by kind: paper, stage report, critique or review.</p>
+<p>LaTeX reports open as PDF and Markdown is shown formatted. <strong>Source</strong> shows the text behind a report. <strong>Open</strong> uses a new browser tab, <strong>Download</strong> saves the file.</p>
+<table>
+<thead>
+<tr>
+<th>Badge</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>PDF out of date</strong></td>
+<td>The source changed after the PDF was built. Click <strong>Rebuild</strong>.</td>
+</tr>
+<tr>
+<td><strong>Not built</strong></td>
+<td>There is no PDF yet. Click <strong>Build PDF</strong>, or read the source.</td>
+</tr>
+<tr>
+<td><strong>Build failed</strong></td>
+<td>LaTeX reported an error. Open the log above the reader. The last PDF that worked is still shown.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="search">Search<a class="headerlink" href="#search" title="Permanent link">&para;</a></h3>
+<p>Searches papers, code and the web through the local SearXNG, the same source the agents use. The page names engines that didn't answer.</p>
+<h2 id="administration">Administration<a class="headerlink" href="#administration" title="Permanent link">&para;</a></h2>
+<h3 id="compute">Compute<a class="headerlink" href="#compute" title="Permanent link">&para;</a></h3>
+<p>CPU, memory, disk and GPU use of this machine, and the remote servers agents may use with their limits and allowed commands. Remote servers are defined in <code>servers.json</code>; passwords never reach the browser.</p>
+<h3 id="usage">Usage<a class="headerlink" href="#usage" title="Permanent link">&para;</a></h3>
+<p>Tokens per project, for Claude Code agents, their subagents and the controller. Open a project's <strong>Usage</strong> tab to see them by agent, model and subagent. Counts come from Claude Code's own transcripts and are kept with the project's logs. Other CLIs don't report theirs, so they are listed as not counted.</p>
+<h3 id="prompts">Prompts<a class="headerlink" href="#prompts" title="Permanent link">&para;</a></h3>
+<p>The instructions of every role, of the controller, and those shared by all agents. Edit and <strong>Save</strong>, compare your version with the built-in one, or <strong>Reset</strong>. A change applies the next time an agent starts.</p>
+<h3 id="services">Services<a class="headerlink" href="#services" title="Permanent link">&para;</a></h3>
+<p>SearXNG, the controller model and LaTeX, each with its state and a <strong>Test now</strong> button. SearXNG can also be restarted.</p>
+<h3 id="settings">Settings<a class="headerlink" href="#settings" title="Permanent link">&para;</a></h3>
+<p>The orchestrator's runtime settings. Each shows where its value comes from: set here, from <code>.env</code>, or the default. <strong>Reset</strong> returns to the value from <code>.env</code> or the default. Settings marked "needs restart" apply after the server restarts.</p>
+<p>API keys and passwords are only shown as configured or not configured. Set them in <code>.env</code> on the server.</p>
+<h3 id="setup">Setup<a class="headerlink" href="#setup" title="Permanent link">&para;</a></h3>
+<p>Readiness checks with a fix for each problem, and the agent CLIs found on the server.</p>
+<h2 id="when-to-step-in">When to step in<a class="headerlink" href="#when-to-step-in" title="Permanent link">&para;</a></h2>
+<p>Leave agents alone while they search, download, build or train; interrupting wastes work. Step in when:</p>
+<ul>
+<li>something is listed under <strong>Approvals</strong></li>
+<li>an agent has been idle at its prompt for a long time</li>
+<li>an agent failed</li>
+<li>you see an evidence problem, such as an unverified source or a metric that doesn't match the claim</li>
+</ul>
+<p>Prefer <strong>Guide the next step</strong> over interrupting.</p>
+<h2 id="checking-that-a-project-is-really-finished">Checking that a project is really finished<a class="headerlink" href="#checking-that-a-project-is-really-finished" title="Permanent link">&para;</a></h2>
+<p>A project is <strong>Completed</strong> only after the reviewer approved every stage. Before trusting the results, check:</p>
+<ol>
+<li><strong>Critiques:</strong> every stage has one, and it shows real adversarial checks.</li>
+<li><strong>Reviews:</strong> every stage has one, and it approves the right stage.</li>
+<li><strong>Files:</strong> the required artifacts exist.</li>
+<li><strong>Evidence:</strong> claims lead to primary sources or recorded metrics.</li>
+<li><strong>Failures:</strong> failed and negative runs are still recorded.</li>
+<li><strong>Paper:</strong> it builds, and the reproduction commands work.</li>
+</ol>
+<p>The first two are under <strong>Reports</strong>, the rest under <strong>Files</strong>.</p>
+<h2 id="recovering-a-stuck-or-stopped-project">Recovering a stuck or stopped project<a class="headerlink" href="#recovering-a-stuck-or-stopped-project" title="Permanent link">&para;</a></h2>
+<ol>
+<li>Open the project and read the banner.</li>
+<li>If something is waiting for you, answer it.</li>
+<li>Look at the agent's <strong>Terminal</strong> and, in its full record, at <strong>Decisions</strong>.</li>
+<li>If the project is stopped, click <strong>Resume</strong>. The stage continues its earlier conversation if one was recorded. Otherwise it starts again, keeping all files and earlier attempts.</li>
+<li>Use <strong>Restart</strong> only when the agent clearly can't make progress.</li>
+</ol>
+<p>If the header says <strong>Controller error</strong>, open <strong>Services</strong> and test the controller model. Temporary errors are retried by themselves; for others, fix the key in <code>.env</code> or the model under <strong>Settings</strong>.</p>
+<p>Projects stay listed after the server restarts, but their agents don't start by themselves. Click <strong>Resume</strong> to continue.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="../getting-started/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Getting started">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                Getting started
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../results/" class="md-footer__link md-footer__link--next" aria-label="Next: Results and recovery">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                Results and recovery
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.sections", "navigation.top", "navigation.footer", "search.highlight", "content.code.copy", "content.action.edit"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"default": "latest", "provider": "mike"}}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>
