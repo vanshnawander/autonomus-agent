@@ -296,13 +296,19 @@ class Session:
             for aid, m in self.agents.items()
             if aid != agent_id
         }
+        # An extra agent works on its own task beside the pipeline. Judged by the
+        # pipeline's stage, its normal work would look out of place.
+        auxiliary = mem.kind == "auxiliary"
         return {
             "session_id": self.session_id,
             "agent_id": agent_id,
             "agent_role": mem.role,
+            "agent_kind": mem.kind,
+            "agent_assignment": (mem.extra_prompt or "")[:6000],
             "goal": self.goal,
             "constraints": list(self.constraints),
-            "current_stage": self.current_stage(),
+            "current_stage": mem.role if auxiliary else self.current_stage(),
+            "pipeline_stage": self.current_stage(),
             "pipeline": list(self.pipeline),
             "stage_index": self.stage_index,
             "human_feedback": list(mem.pending_feedback),

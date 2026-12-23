@@ -21,6 +21,7 @@ from .pty_manager import PTYManager
 from .recorder import Recorder
 from .safety import SafetyGate
 from .session_store import SessionStore
+from .version import __version__
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 
@@ -84,7 +85,7 @@ def build_app() -> FastAPI:
         yield
         orch.shutdown()
 
-    app = FastAPI(title="CLI Agent Research Orchestrator", version="0.3.0", lifespan=lifespan)
+    app = FastAPI(title="CLI Agent Research Orchestrator", version=__version__, lifespan=lifespan)
     _guard_origin(app)
     _mount_dashboard(app)
     for router in build_routers(ctx):

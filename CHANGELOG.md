@@ -1,0 +1,35 @@
+# Changelog
+
+What changed in each version. New work is listed under *Unreleased* until its version is published.
+
+## Unreleased
+
+## 0.1.0 - 2026-12-23
+
+The first numbered version.
+
+### Research pipeline
+
+- Four stages, each followed by a critic and a reviewer: literature survey, methodology, experiments and paper.
+- Works with Claude Code, Devin, Codex and OpenCode, including OpenCode 2. Other CLIs can be added as plugins.
+- Every stage must hand over a compiled LaTeX report before the next one starts.
+- Extra agents can work on their own task beside the pipeline. The controller judges them by that task.
+- Runs continue after a restart from the saved conversation, and tokens are tracked per project and agent.
+
+### Dashboard
+
+- One portal for projects, approvals, agents, reports, search, compute, usage, prompts, services and settings.
+- Library with papers in reading order for each idea, summaries laid out for reading, PDFs, and claims linked to their page.
+- Step-by-step explanations of papers, and an assistant that answers questions about the open document.
+- Full-screen focus mode, resizable panes, light and dark themes, and layouts for phones and tablets.
+
+### Safety
+
+- Risky actions always wait for a person. The whole request is judged, and nothing around it.
+- Permission menus are recognised even when leftover text is drawn over them.
+- Remote servers are reached only through a helper with fixed folders, commands and time limits.
+
+### Documentation
+
+- Documentation site with a guide to every page, and a demo project with scripted agents.
+- One version number for the server, the dashboard and the documentation, and a version menu on the site.

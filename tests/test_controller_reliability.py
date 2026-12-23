@@ -263,3 +263,21 @@ def test_partly_hidden_request_is_judged_with_everything_around_it(change):
     from orchestrator.agents import get_adapter
     menu = get_adapter("claude-code").menu_state(change(BOX.format(rule=RULE, command=" │ ls")))
     assert menu.active and menu.request is None
+
+
+def test_menu_with_leftover_spinner_text_is_still_a_menu():
+    from orchestrator.agents import get_adapter
+    screen = BOX.format(rule=RULE, command=" │ ls r4").replace("1. Yes", "1. Yesling… (10s · ↓ 10.4k tokens)")
+    menu = get_adapter("claude-code").menu_state(screen)
+    assert menu.active and menu.approve_selected and "ls r4" in menu.request
+
+
+def test_auxiliary_agent_is_judged_by_its_own_task():
+    from orchestrator.session_store import SessionStore
+
+    session = SessionStore().create("aux", "goal", ["c"], [("survey", "literature-survey", None, None)])
+    session.add_agent("pilot", "methodology", kind="auxiliary").extra_prompt = "Run small pilots."
+    snap = session.snapshot_for_controller("pilot")
+    assert (snap["current_stage"], snap["pipeline_stage"]) == ("methodology", "literature-survey")
+    assert snap["agent_assignment"] == "Run small pilots."
+    assert session.snapshot_for_controller("survey")["current_stage"] == "literature-survey"

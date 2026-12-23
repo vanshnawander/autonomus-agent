@@ -198,6 +198,13 @@
   display: none;
 }
 
+.app-version {
+  flex: none;
+  padding: 4px 16px 8px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
 .only-narrow {
   display: none;
 }
