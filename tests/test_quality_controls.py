@@ -191,3 +191,14 @@ def test_remote_deadline_runs_on_server_and_password_not_in_argv(tmp_path):
     assert "exec timeout --signal=TERM --kill-after=10s 1200s python train.py" in argv[-1]
     assert "StrictHostKeyChecking=yes" in argv
     proc.wait.assert_called_once_with(timeout=1245)
+
+
+def test_sync_remote_paths_stay_inside_workdir():
+    import pytest
+    from orchestrator.server_inventory import _validate_remote_relpath
+
+    assert _validate_remote_relpath(".") == ""
+    assert _validate_remote_relpath("data/dev") == "data/dev"
+    for bad in ("../etc", "a/../../b", "-rf", "x;rm", "a b", "$HOME"):
+        with pytest.raises(ValueError):
+            _validate_remote_relpath(bad)

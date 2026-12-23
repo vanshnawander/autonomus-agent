@@ -21,6 +21,7 @@ def make_orchestrator():
     orch.recorder = None
     orch._idle = {}
     orch._input_versions = {}
+    orch._report_failures = {}
     return orch, session, terminal
 
 
@@ -142,3 +143,79 @@ def test_inflight_controller_decision_is_discarded_after_manual_input():
     assert any(event.type == "controller_decision_discarded" for event in session.events)
     assert not any(event.type == "human_approval_needed" for event in session.events)
     terminal.send_line.assert_called_once_with("new instruction")
+
+
+MENU = "Bash command\n  {}\nDo you want to proceed?\n ❯ 1. Yes\n   2. No\n"
+
+
+@pytest.mark.parametrize("lost, following, presses", [(0, "composer", 1), (1, "composer", 2), (0, "menu", 1), (9, "composer", 3)])
+def test_declined_menu_is_closed_even_if_escape_is_lost(monkeypatch, lost, following, presses):
+    from orchestrator.agents import get_adapter
+    from orchestrator.control_loop import _menu_fingerprint
+
+    monkeypatch.setattr("orchestrator.control_loop.time.sleep", lambda _: None)
+    adapter, terminal = get_adapter("claude-code"), Mock()
+    declined = MENU.format("rm -r data")
+    after = MENU.format("ls") if following == "menu" else "❯ "
+    terminal.is_alive.return_value = True
+    terminal.capture_visible_screen.side_effect = lambda: after if terminal.send_escape.call_count > lost else declined
+    asked = _menu_fingerprint(adapter.menu_state(declined))
+    assert Orchestrator._dismiss_menu(terminal, adapter, asked) == presses == terminal.send_escape.call_count
+
+
+def test_decided_request_does_not_raise_the_risk_of_the_next():
+    import threading
+    from orchestrator.safety import SafetyGate
+    from orchestrator.schemas import AgentState, ControllerDecision, Risk
+    from orchestrator.terminal_screen import TerminalScreen
+
+    orch, session, terminal = make_orchestrator()
+    session.agents["worker"].cli = "claude-code"
+    screen, stop = TerminalScreen(), threading.Event()
+    screen.feed(MENU.format("rm -r data").replace("\n", "\r\n"))
+    terminal.read_available.return_value = ""
+    terminal.capture_visible_screen.side_effect = screen.visible
+    terminal.recent_output.side_effect = screen.recent_output
+    terminal.forget_recent_output.side_effect = screen.forget_recent_output
+    terminal.send_escape.side_effect = lambda: screen.feed("\x1b[2J\x1b[H" + MENU.format("ls").replace("\n", "\r\n"))
+    terminal.send_enter.side_effect = stop.set
+    orch._idle[(session.session_id, "worker")] = Mock(is_idle=Mock(return_value=True))
+    orch.controller, orch.safety = Mock(), SafetyGate()
+    orch.controller.decide.return_value = ControllerDecision(
+        state=AgentState.waiting_for_input, action=ActionType.press_enter, reason="run it", confidence=1, risk=Risk.low)
+    session.approval_mode = type(session.approval_mode)("autonomous")
+    session.set_status("worker", AgentStatus.running)
+    original_emit, asked = session.emit, []
+
+    def emit(event):
+        original_emit(event)
+        if event.type == "human_approval_needed":
+            asked.append(event)
+            orch.safety.resolve(event.data["approval_id"], False, session_id=session.session_id)
+            if len(asked) > 1:
+                stop.set()
+
+    session.emit = emit
+    orch._control_loop(session, "worker", stop)
+    assert len(asked) == 1
+    terminal.send_enter.assert_called_once()
+
+
+def test_immediate_feedback_never_answers_a_permission_menu():
+    orch, session, terminal = make_orchestrator()
+    session.agents["worker"].cli = "claude-code"
+    terminal.capture_visible_screen.return_value = MENU.format("ls")
+    with pytest.raises(RuntimeError, match="asking for permission"):
+        orch.inject_feedback(session, "worker", "continue", FeedbackMode.immediate)
+    terminal.send_line.assert_not_called()
+
+
+@pytest.mark.parametrize("text, high", [
+    ("kill -9 4242", True), ("ps aux | grep x | xargs kill -9", True), ("kill -KILL 4242", True), ("kill -s KILL 4242", True),
+    ("kill -SIGKILL 4242", True), ("sudo kill 4242", True), ("kill 4242 -9", True), ("kill -n 9 4242", True),
+    ("Kill candidates K01, K11  $ grep -n x a.tex | cut -c1-900", False), ("Kill candidates K08, K09", False),
+])
+def test_only_a_real_forced_kill_is_high_risk(text, high):
+    from orchestrator.safety import classify_risk
+    from orchestrator.schemas import Risk
+    assert (classify_risk(text) == Risk.high) is high

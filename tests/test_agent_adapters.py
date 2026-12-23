@@ -13,7 +13,8 @@ from fastapi.testclient import TestClient
 from orchestrator.agents import LaunchContext, get_adapter, list_adapters
 from orchestrator.agents.codex import CodexAdapter
 from orchestrator.agents.opencode import OpenCodeAdapter
-from orchestrator.control_loop import _APPROVE_RE, _DONE_RE, _QUESTION_RE, _REJECT_RE, Orchestrator
+from orchestrator.control_loop import Orchestrator
+from orchestrator.markers import _APPROVE_RE, _DONE_RE, _QUESTION_RE, _REJECT_RE
 from orchestrator.pty_manager import PTYManager
 from orchestrator.safety import SafetyGate
 from orchestrator.schemas import ActionType, AgentState, AgentStatus, ControllerDecision, Risk
@@ -349,7 +350,7 @@ def test_session_id_is_discovered_while_tui_keeps_redrawing(monkeypatch):
 
 
 def test_devin_build_command_keeps_legacy_flags():
-    command = PTYManager.build_command("run", resume_session_id="hist", approval_mode="autonomous")
+    command = PTYManager.build_command("run", resume_session_id="hist", approval_mode="autonomous", cli="devin")
     assert "-r hist" in command and "--permission-mode smart" in command
 
 

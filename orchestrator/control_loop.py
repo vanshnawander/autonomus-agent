@@ -28,6 +28,7 @@ from typing import Optional
 from .agents import LaunchContext, get_adapter
 from .agents.devin import DevinAdapter
 from .config import settings
+from .action_executor import ActionExecutor
 from .idle_detector import IdleDetector
 from .llm_controller import make_controller
 from .pty_manager import PTYManager, PTYSession
@@ -44,21 +45,14 @@ from .schemas import (
     Risk,
 )
 from .session_store import Session, SessionStore
+from .stage_context import build_stage_context
+from .stage_transitions import StageTransitions
 from .terminal_screen import sanitize_ansi
 
 log = logging.getLogger(__name__)
 
-# Markers agents print to signal the orchestrator. TUIs decorate transcript
-# lines (Claude Code `●`/`⏺`, Codex `•`, OpenCode `┃` borders), so a marker may
-# follow such a prefix. Prompt-echo prefixes (`>`, `❯`, `›`) are deliberately
-# not accepted so a quoted instruction can never advance the pipeline.
-_DECOR = r"^[ \t●⏺•·┃│▌▎]*"
-_TRAIL = r"[ \t┃│]*$"
-_DONE_RE = re.compile(_DECOR + r"AGENT_DONE\s+([A-Za-z0-9_-]+)" + _TRAIL, re.IGNORECASE | re.MULTILINE)
-_QUESTION_RE = re.compile(_DECOR + r"AGENT_QUESTION:\s*(.+?)" + _TRAIL, re.IGNORECASE | re.MULTILINE)
-_APPROVE_RE = re.compile(_DECOR + r"APPROVE\s+([A-Za-z0-9_-]+)" + _TRAIL, re.IGNORECASE | re.MULTILINE)
-_REJECT_RE = re.compile(_DECOR + r"REJECT\s+([A-Za-z0-9_-]+):\s*(.+?)" + _TRAIL, re.IGNORECASE | re.MULTILINE)
-
+_STALL_CHECK_INTERVAL_S = 30.0
+_STALL_PREFIX = "Nothing recorded for"
 # Minimum seconds between session-id discovery scans (subprocess/filesystem),
 # and the delay before the first one.
 _DISCOVERY_INTERVAL_S = 10.0
@@ -73,6 +67,12 @@ _KEYSTROKE_ACTIONS = frozenset({
 })
 
 
+# Declining a prompt: presses of Escape, and how long to watch after each.
+_DISMISS_ATTEMPTS = 3
+_DISMISS_POLLS = 10
+_DISMISS_POLL_S = 0.2
+
+
 def _menu_fingerprint(menu) -> Optional[str]:
     """Identity of the approval prompt on screen; None when there is none."""
     if not menu.active:
@@ -80,7 +80,7 @@ def _menu_fingerprint(menu) -> Optional[str]:
     return " ".join(_MENU_NOISE_RE.sub("", menu.excerpt).split())
 
 
-class Orchestrator:
+class Orchestrator(StageTransitions, ActionExecutor):
     """Owns the PTY manager, session store, safety gate, and control threads."""
 
     def __init__(
@@ -100,22 +100,13 @@ class Orchestrator:
         self._idle: dict[tuple[str, str], IdleDetector] = {}
         self._input_versions: dict[tuple[str, str], int] = {}
         self._last_question: dict[tuple[str, str], str] = {}
+        # Report sources that failed the gate, and how often: (fingerprint, count).
+        self._report_failures: dict[tuple[str, str], tuple[str, int]] = {}
         self._lock = threading.Lock()
 
     @staticmethod
     def _run_key(session_id: str, agent_id: str) -> tuple[str, str]:
         return (session_id, agent_id)
-
-    @staticmethod
-    def _reviewed_stage_for_gate(session: Session) -> Optional[str]:
-        """Return the nearest preceding non-gate stage for the active gate."""
-        if session.stage_index <= 0:
-            return None
-        for index in range(session.stage_index - 1, -1, -1):
-            stage = session.pipeline[index]
-            if not get_role(stage).is_gate:
-                return stage
-        return None
 
     def shutdown(self) -> None:
         """Stop all control loops and PTYs without triggering retry logic."""
@@ -167,48 +158,13 @@ class Orchestrator:
         if mem is None:
             raise KeyError(f"Agent {agent_id} not in session {session.session_id}")
         role = get_role(mem.role)
-        runtime_parts = [
-            f"Project goal:\n{session.goal}",
-            "Project constraints:\n" + ("\n".join(f"- {item}" for item in session.constraints) or "- None declared"),
-        ]
-        if session.workspace:
-            runtime_parts.append(f"Project workspace: {session.workspace}")
-        if session.project_brief_path:
-            runtime_parts.append(
-                f"Read {session.project_brief_path} in full before acting; it is the immutable project brief."
-            )
-        if mem.extra_prompt:
-            runtime_parts.append(f"Persistent instruction for this role:\n{mem.extra_prompt}")
-        if extra_prompt:
-            runtime_parts.append(f"Current-stage instruction:\n{extra_prompt}")
-        repo_root = Path(__file__).resolve().parent.parent
         adapter = get_adapter(session.cli_for(agent_id))
-        if role.key in {"literature-survey", "critic", "reviewer"}:
-            search_helper = repo_root / "orchestrator" / "searxng.py"
-            runtime_parts.append(
-                f"Mandatory search command: {settings.python_executable} {search_helper} "
-                f"'<query>' --url {settings.searxng_url} --output outputs/literature/search_log.jsonl. "
-                "Use it for discovery; primary-source retrieval remains a separate verified step."
-            )
-        if role.key == "critic" and self.recorder is not None:
-            audit_dir = self.recorder.session_dir(session.session_id)
-            if audit_dir is not None:
-                runtime_parts.append(
-                    f"Read-only process-audit exception: inspect {audit_dir} to evaluate the prior stage's "
-                    "terminal actions and controller decisions. Do not modify anything there."
-                )
-        if role.key == "experiment-executor" and settings.server_inventory_file.is_file():
-            server_helper = repo_root / "orchestrator" / "server_inventory.py"
-            runtime_parts.append(
-                f"Private server inventory is configured at {settings.server_inventory_file}. "
-                f"Inspect its redacted capabilities with `{settings.python_executable} {server_helper} "
-                f"--file {settings.server_inventory_file} inspect`. Execute remote work only through "
-                f"`{settings.python_executable} {server_helper} --file {settings.server_inventory_file} "
-                "run <server> -- <command>`. Never read or print the inventory directly, and never invoke "
-                "ssh, scp, sftp, rsync, or sshpass yourself. Treat its workdir, command allowlist, and "
-                "runtime limit as hard boundaries."
-            )
-        composed_prompt = "\n\n".join(runtime_parts)
+        composed_prompt = build_stage_context(
+            session, mem, role,
+            reviewed_stage=self._reviewed_stage_for_gate(session) if role.is_gate else None,
+            audit_dir=self.recorder.session_dir(session.session_id) if self.recorder else None,
+            extra_prompt=extra_prompt,
+        )
 
         # If a PTY already exists for this agent and is alive, don't double-spawn.
         existing = self.pty.get(agent_id, session.session_id)
@@ -281,6 +237,8 @@ class Orchestrator:
 
         # Start the project-scoped per-agent control loop.
         run_key = self._run_key(session.session_id, agent_id)
+        self._report_failures.pop(run_key, None)
+        self._last_question.pop(run_key, None)
         stop_evt = threading.Event()
         self._stop_flags[run_key] = stop_evt
         self._idle[run_key] = IdleDetector(agent_id=agent_id)
@@ -386,6 +344,10 @@ class Orchestrator:
             event_type = "feedback_queued"
         else:
             self._prepare_manual_input(session, agent_id, sess)
+            if mode == FeedbackMode.immediate and get_adapter(session.cli_for(agent_id)).menu_state(
+                    sess.capture_visible_screen()).active:
+                # The Enter after the message would approve the highlighted option.
+                raise RuntimeError("The agent is asking for permission. Answer that first, then send the message.")
             if mode == FeedbackMode.interrupt:
                 sess.send_ctrl_c()
                 time.sleep(0.3)
@@ -402,6 +364,24 @@ class Orchestrator:
         ))
         if arec:
             arec.record_feedback(mode.value, message)
+
+    @staticmethod
+    def _dismiss_menu(sess: PTYSession, adapter, asked: Optional[str]) -> int:
+        """Press Escape until the declined prompt is gone; return the presses.
+
+        A CLI can lose the key while it redraws. The same prompt must still be
+        on screen before another press, so a different prompt is never declined.
+        """
+        for press in range(1, _DISMISS_ATTEMPTS + 1):
+            if not sess.is_alive():
+                return press - 1
+            sess.send_escape()
+            for _ in range(_DISMISS_POLLS):
+                time.sleep(_DISMISS_POLL_S)
+                sess.read_available()
+                if asked is None or _menu_fingerprint(adapter.menu_state(sess.capture_visible_screen())) != asked:
+                    return press
+        return _DISMISS_ATTEMPTS
 
     def _prepare_manual_input(self, session: Session, agent_id: str, sess: PTYSession) -> None:
         mem = session.get_agent(agent_id)
@@ -453,6 +433,26 @@ class Orchestrator:
         if arec:
             arec.record_action(action.value, text=text, key=key, source="manual")
 
+    def _check_stall(self, session: Session, agent_id: str, adapter) -> None:
+        """Tell a person when the CLI has recorded no progress for a long time."""
+        mem = session.get_agent(agent_id)
+        if mem is None or settings.stall_alert_s <= 0 or not mem.devin_session_id:
+            return
+        last = adapter.last_activity(mem.devin_session_id)
+        if last is None:
+            return
+        quiet_s = time.time() - max(last, mem.started_at or 0.0)
+        flagged = (mem.attention or "").startswith(_STALL_PREFIX)
+        if quiet_s < settings.stall_alert_s:
+            if flagged:
+                session.set_attention(agent_id, None)
+        elif not mem.attention and mem.status == AgentStatus.running:
+            question = (f"{_STALL_PREFIX} {int(quiet_s // 60)} minutes by {agent_id} or its subagents. It may be running "
+                        "a long command, or be stuck. Check the terminal; restarting resumes the same conversation.")
+            session.set_attention(agent_id, question)
+            session.emit(Event(type="agent_attention", session_id=session.session_id, agent_id=agent_id,
+                               data={"question": question, "stalled": True}))
+
     # ------------------------------------------------------------------ the loop
 
     def _control_loop(self, session: Session, agent_id: str, stop_evt: threading.Event) -> None:
@@ -467,6 +467,7 @@ class Orchestrator:
         last_discovery_at = time.time() - _DISCOVERY_INTERVAL_S + _DISCOVERY_FIRST_DELAY_S
         cli_error_reported: Optional[str] = None
         cli_error_question: Optional[str] = None
+        last_stall_check_at = time.time()
 
         while not stop_evt.is_set():
             # 0. Per-agent hard timeout check.
@@ -481,6 +482,11 @@ class Orchestrator:
                     ))
                     self.stop_agent(session, agent_id)
                     return
+
+            # 0b. Subagents can hang while the screen's timers keep moving.
+            if time.time() - last_stall_check_at >= _STALL_CHECK_INTERVAL_S:
+                last_stall_check_at = time.time()
+                self._check_stall(session, agent_id, adapter)
 
             # 1. Drain whatever output is available.
             out = sess.read_available()
@@ -649,6 +655,15 @@ class Orchestrator:
                 time.sleep(settings.poll_interval_s)
                 continue
 
+            # A marker refused for its report is looked at again once the agent
+            # has settled, because fixing the report may not repaint the marker.
+            if self._run_key(session.session_id, agent_id) in self._report_failures:
+                self._check_markers(session, agent_id, sess, idle)
+                if mem.status in (AgentStatus.done, AgentStatus.stopped, AgentStatus.error):
+                    return
+                if mem.status == AgentStatus.paused:
+                    continue
+
             # 4. Idle -> ask the controller what to do.
             snapshot = session.snapshot_for_controller(agent_id)
             snapshot["agent_cli"] = adapter.display_name
@@ -708,6 +723,7 @@ class Orchestrator:
                             "visible_terminal": visible,
                             "recent_output": recent,
                         },
+                        usage=getattr(self.controller, "take_usage", lambda: None)(),
                     )
                 except Exception:
                     log.exception("Failed to record controller turn for %s", agent_id)
@@ -779,6 +795,8 @@ class Orchestrator:
                     if stop_evt.is_set():
                         return
                     session.set_status(agent_id, AgentStatus.running)
+                    # The decided request must not add to the risk of the next.
+                    sess.forget_recent_output()
                     if approved:
                         # Execute exactly the decision the human inspected.
                         self._execute_decision(session, agent_id, decision)
@@ -792,10 +810,10 @@ class Orchestrator:
                     else:
                         # Dismiss an interactive confirmation without approving
                         # any operation shown in the terminal.
-                        if sess.is_alive():
-                            sess.send_escape()
+                        presses = self._dismiss_menu(sess, adapter, menu_asked)
                         if arec:
-                            arec.record_action("send_escape", source="human_denial")
+                            for _ in range(presses):
+                                arec.record_action("send_escape", source="human_denial")
                         session.emit(Event(
                             type="human_approval_denied_handled",
                             session_id=session.session_id,
@@ -899,375 +917,3 @@ class Orchestrator:
             })
         except Exception:
             pass
-
-    # ------------------------------------------------------------------ markers
-
-    def _check_markers(
-        self,
-        session: Session,
-        agent_id: str,
-        sess: PTYSession,
-        idle: IdleDetector,
-    ) -> None:
-        mem = session.get_agent(agent_id)
-        if mem is None:
-            return
-        # Don't re-process markers once the agent has reached a terminal state.
-        if mem.status in (AgentStatus.done, AgentStatus.stopped, AgentStatus.error):
-            return
-        # Plain streaming CLIs (Devin) leave markers in the raw scrollback;
-        # redraw-style TUIs (Claude Code, OpenCode, Codex) position text with
-        # cursor moves, so markers only exist on the rendered screen.
-        recent = sess.recent_output(30) + "\n" + sess.capture_visible_screen()
-
-        # AGENT_DONE is valid only for the active work role and current stage.
-        m = _DONE_RE.search(recent)
-        if m:
-            stage = m.group(1).lower()
-            if mem.kind == "auxiliary" and stage == mem.role:
-                self.pty.remove(agent_id, force=True, project_id=session.session_id)
-                session.set_summary(agent_id, f"Auxiliary task {stage} reported done.")
-                session.set_status(agent_id, AgentStatus.done)
-                session.emit(Event(type="auxiliary_agent_done", session_id=session.session_id,
-                                   agent_id=agent_id, data={"stage": stage}))
-                self._finalize_agent_summary(session, agent_id, status="done")
-                if self.recorder:
-                    self.recorder.close_agent(session.session_id, agent_id)
-                return
-            if get_role(mem.role).is_gate or stage != mem.role or session.current_stage() != mem.role:
-                session.emit(Event(
-                    type="invalid_stage_marker",
-                    session_id=session.session_id,
-                    agent_id=agent_id,
-                    data={"marker": "AGENT_DONE", "stage": stage, "expected": session.current_stage()},
-                ))
-                return
-            self.pty.remove(agent_id, force=True, project_id=session.session_id)
-            self._handle_handoff(session, agent_id, kind="done", stage=stage)
-            session.set_summary(agent_id, f"Stage {stage} reported done.")
-            mem.finished_at = time.time()
-            self._finalize_agent_summary(session, agent_id, status="done")
-            session.set_status(agent_id, AgentStatus.done)
-            session.emit(Event(
-                type="agent_done",
-                session_id=session.session_id,
-                agent_id=agent_id,
-                data={"stage": stage},
-            ))
-            if self.recorder:
-                self.recorder.close_agent(session.session_id, agent_id)
-            return
-
-        # AGENT_QUESTION: report each distinct question once. It stays on a
-        # TUI's screen for many output chunks, and must not block the gate
-        # verdict checks below.
-        m = _QUESTION_RE.search(recent)
-        run_key = self._run_key(session.session_id, agent_id)
-        if m:
-            question = m.group(1).strip()
-            if self._last_question.get(run_key) != question:
-                self._last_question[run_key] = question
-                session.set_attention(agent_id, question)
-                session.emit(Event(
-                    type="agent_question",
-                    session_id=session.session_id,
-                    agent_id=agent_id,
-                    data={"question": question},
-                ))
-                session.emit(Event(
-                    type="agent_attention",
-                    session_id=session.session_id,
-                    agent_id=agent_id,
-                    data={"question": question, "source": "agent"},
-                ))
-
-        # Every gate verdict names the nearest preceding work stage.
-        is_active_gate = get_role(mem.role).is_gate and session.current_stage() == mem.role
-        expected_review_stage = self._reviewed_stage_for_gate(session) if is_active_gate else None
-        m = _APPROVE_RE.search(recent)
-        if m:
-            stage = m.group(1).lower()
-            if stage != expected_review_stage:
-                session.emit(Event(
-                    type="invalid_stage_marker",
-                    session_id=session.session_id,
-                    agent_id=agent_id,
-                    data={"marker": "APPROVE", "stage": stage, "expected": expected_review_stage},
-                ))
-                return
-            self.pty.remove(agent_id, force=True, project_id=session.session_id)
-            self._handle_handoff(session, agent_id, kind="approve", stage=stage)
-            session.set_status(agent_id, AgentStatus.done)
-            session.emit(Event(
-                type=f"{mem.role}_approved",
-                session_id=session.session_id,
-                agent_id=agent_id,
-                data={"stage": stage},
-            ))
-            self._finalize_agent_summary(session, agent_id, status="done")
-            if self.recorder:
-                self.recorder.close_agent(session.session_id, agent_id)
-            return
-
-        m = _REJECT_RE.search(recent)
-        if m:
-            stage = m.group(1).lower()
-            reason = m.group(2).strip()
-            if stage != expected_review_stage:
-                session.emit(Event(
-                    type="invalid_stage_marker",
-                    session_id=session.session_id,
-                    agent_id=agent_id,
-                    data={"marker": "REJECT", "stage": stage, "expected": expected_review_stage},
-                ))
-                return
-            self.pty.remove(agent_id, force=True, project_id=session.session_id)
-            self._handle_handoff(session, agent_id, kind="reject", stage=stage, reason=reason)
-            session.set_status(agent_id, AgentStatus.done)
-            session.emit(Event(
-                type=f"{mem.role}_rejected",
-                session_id=session.session_id,
-                agent_id=agent_id,
-                data={"stage": stage, "reason": reason},
-            ))
-            self._finalize_agent_summary(session, agent_id, status="done")
-            if self.recorder:
-                self.recorder.close_agent(session.session_id, agent_id)
-            return
-
-    def _handle_handoff(
-        self,
-        session: Session,
-        from_agent: str,
-        kind: str,
-        stage: str,
-        reason: str = "",
-    ) -> None:
-        """Advance the pipeline or send a stage back after a gate verdict."""
-        mem = session.get_agent(from_agent)
-        if mem is None:
-            return
-        role = get_role(mem.role)
-
-        if kind == "reject":
-            target = self._find_agent_for_role(session, stage)
-            prior_indices = [
-                index for index, candidate in enumerate(session.pipeline[: session.stage_index])
-                if candidate == stage and not get_role(candidate).is_gate
-            ]
-            if not target or not prior_indices:
-                session.emit(Event(
-                    type="handoff_blocked",
-                    session_id=session.session_id,
-                    agent_id=from_agent,
-                    data={"target": target, "reason": "reviewed work stage not found"},
-                ))
-                return
-            target_mem = session.get_agent(target)
-            if target_mem is None or target_mem.role not in role.can_handoff_to:
-                session.emit(Event(
-                    type="handoff_blocked",
-                    session_id=session.session_id,
-                    agent_id=from_agent,
-                    data={"target": target, "reason": "role boundary"},
-                ))
-                return
-            with session._lock:
-                session.stage_index = prior_indices[-1]
-                session.done = False
-                session.active_agent = target
-            session.record_handoff(from_agent, target, f"reject: {reason}")
-            self.restart_agent(
-                session, target, resume=False,
-                extra_prompt=f"{mem.role.title()} rejected your {stage}: {reason}. Revise every blocking issue and preserve evidence of the changes.",
-            )
-            return
-
-        # done / approve -> advance to next pipeline stage.
-        next_stage = session.advance_stage()
-        if next_stage is None:
-            session.done = True
-            session.emit(Event(
-                type="pipeline_done",
-                session_id=session.session_id,
-                data={"goal": session.goal},
-            ))
-            return
-        target = self._find_agent_for_role(session, next_stage)
-        if target:
-            target_mem = session.get_agent(target)
-            if target_mem is None or target_mem.role not in role.can_handoff_to:
-                session.emit(Event(
-                    type="handoff_blocked",
-                    session_id=session.session_id,
-                    agent_id=from_agent,
-                    data={"target": target, "reason": "role boundary"},
-                ))
-                return
-            session.record_handoff(from_agent, target, kind)
-            extra_prompt = None
-            if get_role(next_stage).is_gate:
-                gate_instruction = (
-                    "Challenge the reasoning and idea worth before acceptance review."
-                    if next_stage == "critic"
-                    else "Perform an independent acceptance audit after reading the critic report."
-                )
-                extra_prompt = (
-                    f"Evaluate the just-completed `{stage}` stage for project goal: {session.goal}. "
-                    f"{gate_instruction} Apply every strict criterion and verify external claims."
-                )
-            elif kind == "approve":
-                extra_prompt = f"The {mem.role} approved `{stage}`. Begin `{next_stage}` using only approved artifacts."
-            self.start_agent(session, target, extra_prompt=extra_prompt)
-
-    def _find_agent_for_role(self, session: Session, role_key: str) -> Optional[str]:
-        for aid, mem in session.agents.items():
-            if mem.role == role_key:
-                return aid
-        return None
-
-    # ------------------------------------------------------------------ execution
-
-    def _execute_decision(self, session: Session, agent_id: str, decision: ControllerDecision) -> None:
-        sess = self.pty.get(agent_id, session.session_id)
-        if decision.action == ActionType.wait:
-            time.sleep((decision.duration_ms or 1000) / 1000.0)
-            return
-        if decision.action == ActionType.mark_done:
-            # Completion is a state transition, not a terminal keystroke. Only
-            # validated output markers in _check_markers may advance the stage.
-            session.emit(Event(
-                type="controller_mark_done_rejected",
-                session_id=session.session_id,
-                agent_id=agent_id,
-                data={"reason": "completion requires a validated stage marker"},
-            ))
-            if sess and sess.is_alive():
-                mem = session.get_agent(agent_id)
-                stage = mem.role if mem else "stage"
-                sess.send_line(
-                    f"Completion was not accepted. Verify all artifacts, then print exactly "
-                    f"`AGENT_DONE {stage}` on its own line, without the backticks."
-                )
-            return
-        if decision.action == ActionType.terminate:
-            self.stop_agent(session, agent_id)
-            return
-        if decision.action == ActionType.ask_human:
-            session.set_attention(agent_id, decision.reason)
-            session.set_status(agent_id, AgentStatus.paused)
-            session.emit(Event(
-                type="agent_attention",
-                session_id=session.session_id,
-                agent_id=agent_id,
-                data={"question": decision.reason, "risk": decision.risk.value},
-            ))
-            # Legacy event name kept for existing consumers.
-            session.emit(Event(
-                type="human_approval_needed",
-                session_id=session.session_id,
-                agent_id=agent_id,
-                data={"question": decision.reason, "risk": decision.risk.value},
-            ))
-            return
-        if decision.action == ActionType.ask_other_agent:
-            target = decision.target_agent
-            if target:
-                session.emit(Event(
-                    type="agent_to_agent",
-                    session_id=session.session_id,
-                    agent_id=agent_id,
-                    data={"target": target, "message": decision.text},
-                ))
-                # Mediate: send the question to the other agent's terminal.
-                target_sess = self.pty.get(target, session.session_id)
-                if target_sess and target_sess.is_alive():
-                    target_sess.send_line(decision.text or "")
-                else:
-                    # Queue as feedback for when that agent runs.
-                    session.add_feedback(target, decision.text or "", FeedbackMode.context)
-            return
-        if decision.action == ActionType.transfer_to_agent:
-            # Pipeline transitions are state changes and must come only from a
-            # stage-matched marker handled by _check_markers. Letting the LLM
-            # controller transfer directly can replay a stale marker visible in
-            # a resumed terminal and bypass the reviewer gate.
-            session.emit(Event(
-                type="controller_transfer_rejected",
-                session_id=session.session_id,
-                agent_id=agent_id,
-                data={
-                    "target": decision.target_agent,
-                    "reason": "handoff requires a validated stage marker",
-                },
-            ))
-            if sess and sess.is_alive():
-                mem = session.get_agent(agent_id)
-                if mem and get_role(mem.role).is_gate:
-                    reviewed_stage = self._reviewed_stage_for_gate(session)
-                    if reviewed_stage is None:
-                        return
-                    sess.send_line(
-                        "Do not transfer directly. Finish the current gate and print exactly "
-                        f"`APPROVE {reviewed_stage}` or `REJECT {reviewed_stage}: <actionable reasons>` "
-                        "on its own line, without the backticks."
-                    )
-            return
-        # Terminal keystroke actions.
-        if sess and sess.is_alive():
-            menu = get_adapter(session.cli_for(agent_id)).menu_state(sess.capture_visible_screen())
-            confirms_menu = (
-                decision.action == ActionType.press_enter
-                or (
-                    decision.action == ActionType.press_key
-                    and (decision.key or "").lower() in {"1", "enter", "return"}
-                )
-            )
-            if menu.active and confirms_menu:
-                # Only a highlighted one-time approval may be confirmed; never a
-                # "don't ask again"/"allow always" option.
-                if menu.approve_selected:
-                    sess.send_enter()
-                return
-            self._apply_action(sess, decision.action, decision.text, decision.key)
-
-    @staticmethod
-    def _apply_action(
-        sess: PTYSession,
-        action: ActionType,
-        text: Optional[str] = None,
-        key: Optional[str] = None,
-    ) -> None:
-        if action == ActionType.send_text:
-            sess.send_text(text or "")
-        elif action == ActionType.send_line:
-            sess.send_line(text or "")
-        elif action == ActionType.press_enter:
-            sess.send_enter()
-        elif action == ActionType.press_key:
-            sess.press_key(key or "enter")
-        elif action == ActionType.send_ctrl_c:
-            sess.send_ctrl_c()
-        elif action == ActionType.send_escape:
-            sess.send_escape()
-
-    # ------------------------------------------------------------------ approval wait
-
-    def _wait_for_approval(
-        self,
-        session: Session,
-        agent_id: str,
-        approval_id: str,
-        stop_evt: threading.Event,
-    ) -> Optional[bool]:
-        """Block until resolved and return True for approval, False for denial."""
-        while not stop_evt.is_set():
-            verdict = self.safety.consume_resolution(approval_id)
-            if verdict is not None:
-                return verdict
-            items = self.safety.pending(session_id=session.session_id)
-            if not any(i.id == approval_id for i in items):
-                # Missing without an explicit verdict is treated as denial.
-                return False
-            time.sleep(0.5)
-        return None

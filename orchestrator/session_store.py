@@ -40,6 +40,8 @@ class AgentMemory:
     summary: str = ""
     last_decision: Optional[ControllerDecision] = None
     devin_session_id: Optional[str] = None
+    # Every CLI session this agent has used, so usage covers fresh restarts too.
+    cli_session_ids: list[str] = field(default_factory=list)
     pending_feedback: list[str] = field(default_factory=list)
     pending_approval_question: Optional[str] = None
     # How many consecutive low-confidence waits we've seen (for escalation).
@@ -121,6 +123,7 @@ class Session:
                 aid: {
                     "status": mem.status.value,
                     "devin_session_id": mem.devin_session_id,
+                    "cli_session_ids": mem.cli_session_ids,
                     "attempt_count": mem.attempt_count,
                     "retry_count": mem.retry_count,
                     "started_at": mem.started_at,
@@ -225,6 +228,8 @@ class Session:
             mem = self.agents.get(agent_id)
             if mem:
                 mem.devin_session_id = devin_id
+                if devin_id and devin_id not in mem.cli_session_ids:
+                    mem.cli_session_ids.append(devin_id)
         self.persist_runtime()
 
     # ------------------------------------------------------------------ feedback
@@ -437,6 +442,9 @@ class SessionStore:
                 )
                 mem.extra_prompt = spec.get("extra_prompt")
                 mem.devin_session_id = state.get("devin_session_id")
+                mem.cli_session_ids = list(state.get("cli_session_ids") or [])
+                if mem.devin_session_id and mem.devin_session_id not in mem.cli_session_ids:
+                    mem.cli_session_ids.append(mem.devin_session_id)
                 mem.kind = str(spec.get("kind", state.get("kind", "pipeline")))
                 mem.model = spec.get("model", state.get("model"))
                 mem.cli = spec.get("cli")

@@ -113,7 +113,7 @@ def test_auxiliary_api_and_live_semantics(tmp_path, monkeypatch):
 
 
 def test_sse_cursor_replay_keeps_equal_timestamp_events_and_avoids_duplicates():
-    from orchestrator.app import _events_after_cursor
+    from orchestrator.api.events import _events_after_cursor
 
     events = [
         Event(event_id="boot:1", type="one", session_id="s", timestamp=10),

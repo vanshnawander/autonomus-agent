@@ -48,7 +48,8 @@ _HIGH_RISK_PATTERNS: tuple[re.Pattern[str], ...] = tuple(
         r"\bchown\b",
         r"\bmkfs\b",
         r"\bdd\b.*of=/dev/",
-        r"\bkill\b.*-9",
+        # The signal must be an argument of `kill`, not a later `-c1-900`.
+        r"\bkill\s+(?:[^\s;|&]+\s+){0,3}-(?:9|(?:s\s*|n\s*)?(?:sig)?(?:kill|9))\b",
         r"\bkillall\b",
         r"\bpkill\b",
         r"\bshutdown\b",
@@ -63,7 +64,8 @@ _HIGH_RISK_PATTERNS: tuple[re.Pattern[str], ...] = tuple(
         r"\b(?:cat|less|more|head|tail|sed|grep|rg|cp|mv|source|open|read)\b[^\n|;&]*(?:\.env\b|id_rsa\b|\.ssh\b|\.aws\b)",
         r"\b(?:api[_-]?key|secret|password|credential)\b\s*(?:=|:)",
         r"\b(?:printenv|env)\b[^\n|;&]*(?:api[_-]?key|secret|password|token|credential)",
-        r"\bexec\b.*\b(bash|sh|python)\b",
+        # One command's arguments end at `;`: unrelated text after it does not count.
+        r"\bexec\b[^\n;]*\b(bash|sh|python)\b",
     )
 )
 

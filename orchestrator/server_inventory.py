@@ -41,6 +41,7 @@ class Server:
     allowed_command_prefixes: tuple[str, ...]
     notes: str
     enabled: bool
+    allow_sync: bool = False
 
 
 def _expect_text(value: Any, field: str) -> str:
@@ -156,6 +157,7 @@ def load_inventory(path: Path) -> dict[str, Server]:
             allowed_command_prefixes=tuple(v.strip() for v in prefixes),
             notes=str(restrictions.get("notes", "")),
             enabled=bool(item.get("enabled", True)),
+            allow_sync=restrictions.get("allow_sync", False) is True,
         )
     return servers
 
@@ -175,6 +177,7 @@ def redacted_inventory(path: Path) -> list[dict[str, Any]]:
             "allowed_command_prefixes": list(server.allowed_command_prefixes),
             "notes": server.notes,
             "enabled": server.enabled,
+            "allow_sync": server.allow_sync,
         }
         for server in load_inventory(path).values()
     ]
@@ -253,7 +256,6 @@ def run_remote(path: Path, server_name: str, command: list[str]) -> int:
                 if child.isalive():
                     child.close(force=True)
     ssh += [f"{server.user}@{server.host}", remote_script]
-    timeout_seconds = server.max_runtime_minutes * 60
     proc: subprocess.Popen[bytes] | None = None
     try:
         proc = subprocess.Popen(ssh, pass_fds=(() if pass_read is None else (pass_read,)))
@@ -283,6 +285,189 @@ def run_remote(path: Path, server_name: str, command: list[str]) -> int:
                     pass
 
 
+# Never copied to a server, whatever the caller passes.
+_SYNC_ALWAYS_EXCLUDE = (
+    ".env", ".env.*", "servers.json", "servers*.json", "*.pem", "*.key",
+    "id_rsa*", "id_ed25519*", "id_ecdsa*", ".ssh/", ".git/",
+)
+
+
+def _validate_remote_relpath(value: str) -> str:
+    """Return a workdir-relative path; "" or "." means the workdir itself."""
+    rel = (value or "").strip().strip("/")
+    if rel in ("", "."):
+        return ""
+    parts = Path(rel).parts
+    if (
+        rel.startswith("-") or ".." in parts or "." in parts or any(p.startswith("-") for p in parts)
+        or re.search(r"[\s;&|`$<>*?\\'\"]", rel)
+    ):
+        raise ValueError(f"remote path must be a plain path relative to the workdir: {value!r}")
+    return rel
+
+
+def _ssh_transport(server: Server) -> str:
+    opts = [
+        "ssh", "-T", "-p", str(server.port),
+        "-o", "BatchMode=yes" if server.identity_file else "BatchMode=no",
+        "-o", "StrictHostKeyChecking=yes", "-o", "ConnectTimeout=15",
+    ]
+    if server.identity_file:
+        opts += ["-i", server.identity_file]
+    return shlex.join(opts)
+
+
+def _run_authenticated(server: Server, argv: list[str], timeout_seconds: int) -> int:
+    """Run a local command that opens one SSH connection, supplying the password safely."""
+    if server.identity_file or server.password is None:
+        try:
+            return subprocess.run(argv, timeout=timeout_seconds, check=False).returncode
+        except subprocess.TimeoutExpired:
+            print(f"transfer exceeded {timeout_seconds // 60} minutes", file=sys.stderr)
+            return 124
+    sshpass = shutil.which("sshpass")
+    if sshpass:
+        read_fd, write_fd = os.pipe()
+        try:
+            proc = subprocess.Popen([sshpass, "-d", str(read_fd), *argv], pass_fds=(read_fd,))
+            os.close(read_fd)
+            read_fd = -1
+            os.write(write_fd, server.password.encode("utf-8") + b"\n")
+            os.close(write_fd)
+            write_fd = -1
+            try:
+                return proc.wait(timeout=timeout_seconds)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                proc.wait()
+                return 124
+        finally:
+            for fd in (read_fd, write_fd):
+                if fd >= 0:
+                    os.close(fd)
+    import pexpect  # type: ignore
+
+    child = pexpect.spawn(argv[0], argv[1:], encoding="utf-8", timeout=60)
+    child.logfile_read = sys.stdout
+    try:
+        if child.expect([r"(?i)password:\s*$", pexpect.EOF, pexpect.TIMEOUT]) != 0:
+            raise RuntimeError("transfer ended before SSH requested a password")
+        child.sendline(server.password)
+        child.expect(pexpect.EOF, timeout=timeout_seconds)
+        child.close()
+        return int(child.exitstatus if child.exitstatus is not None else 1)
+    finally:
+        if child.isalive():
+            child.close(force=True)
+
+
+def local_path_is_dir(local: str) -> bool:
+    return Path(local).expanduser().is_dir()
+
+
+def sync(path: Path, server_name: str, direction: str, local: str, remote: str,
+         excludes: list[str], delete: bool = False, dry_run: bool = False) -> int:
+    """rsync between a local path and a path inside the server's workdir."""
+    servers = load_inventory(path)
+    if server_name not in servers:
+        raise ValueError(f"unknown server: {server_name!r}")
+    server = servers[server_name]
+    if not server.enabled:
+        raise ValueError(f"server {server.name!r} is disabled")
+    if not server.allow_sync:
+        raise ValueError(f"server {server.name!r} does not allow file sync (set restrictions.allow_sync)")
+    if shutil.which("rsync") is None:
+        raise RuntimeError("rsync is not installed locally")
+    rel = _validate_remote_relpath(remote)
+    remote_dir = server.workdir.rstrip("/") + (f"/{rel}" if rel else "")
+    # A trailing slash pushes directory contents into the target, never a nested copy.
+    remote_spec = f"{server.user}@{server.host}:{remote_dir}/" if direction == "push" and local_path_is_dir(local) else f"{server.user}@{server.host}:{remote_dir}"
+    local_path = Path(local).expanduser()
+    argv = ["rsync", "-a", "--partial", "--info=stats1,progress2", "-e", _ssh_transport(server)]
+    if direction == "push":
+        if not local_path.exists():
+            raise ValueError(f"local path does not exist: {local_path}")
+        # The workdir itself may not exist yet; create parents on the far side.
+        argv += ["--mkpath"]
+        for pattern in (*_SYNC_ALWAYS_EXCLUDE, *excludes):
+            argv += ["--exclude", pattern]
+    else:
+        for pattern in excludes:
+            argv += ["--exclude", pattern]
+    if delete:
+        argv.append("--delete")
+    if dry_run:
+        argv.append("--dry-run")
+    src_local = str(local_path) + ("/" if local_path.is_dir() and direction == "push" else "")
+    argv += [src_local, remote_spec] if direction == "push" else [remote_spec, str(local_path)]
+    return _run_authenticated(server, argv, server.max_runtime_minutes * 60 + 45)
+
+
+def push_tar(path: Path, server_name: str, base: str, members: list[str], remote_file: str) -> int:
+    """Stream `tar -C base members` into one file inside the workdir.
+
+    Many small files are slow to create on a network filesystem; one sequentially
+    written archive is fast. The archive appears under its final name only after
+    the stream completes, so a partial upload never looks complete.
+    """
+    servers = load_inventory(path)
+    if server_name not in servers:
+        raise ValueError(f"unknown server: {server_name!r}")
+    server = servers[server_name]
+    if not server.enabled or not server.allow_sync:
+        raise ValueError(f"server {server.name!r} does not allow file sync (set restrictions.allow_sync)")
+    rel = _validate_remote_relpath(remote_file)
+    if not rel or not rel.endswith(".tar"):
+        raise ValueError("remote archive must be a workdir-relative path ending in .tar")
+    base_path = Path(base).expanduser().resolve()
+    safe_members = []
+    for member in members:
+        member_path = (base_path / member).resolve()
+        if base_path not in member_path.parents and member_path != base_path:
+            raise ValueError(f"tar member escapes the base directory: {member!r}")
+        if not member_path.exists():
+            raise ValueError(f"tar member does not exist: {member!r}")
+        safe_members.append(str(member_path.relative_to(base_path)))
+    if not safe_members:
+        raise ValueError("no tar members given")
+    target = f"{server.workdir.rstrip('/')}/{rel}"
+    parent = target.rsplit("/", 1)[0]
+    remote = (f"mkdir -p {shlex.quote(parent)} && cat > {shlex.quote(target + '.partial')} "
+              f"&& mv {shlex.quote(target + '.partial')} {shlex.quote(target)}")
+    ssh = shlex.split(_ssh_transport(server)) + [f"{server.user}@{server.host}", remote]
+    excludes = [f"--exclude={pattern}" for pattern in _SYNC_ALWAYS_EXCLUDE]
+    tar = subprocess.Popen(["tar", "-cf", "-", *excludes, "-C", str(base_path), "--", *safe_members],
+                           stdout=subprocess.PIPE)
+    sshpass = shutil.which("sshpass")
+    timeout_seconds = server.max_runtime_minutes * 60 + 45
+    read_fd = write_fd = -1
+    try:
+        if server.identity_file or server.password is None:
+            proc = subprocess.Popen(ssh, stdin=tar.stdout)
+        elif sshpass:
+            read_fd, write_fd = os.pipe()
+            proc = subprocess.Popen([sshpass, "-d", str(read_fd), *ssh], stdin=tar.stdout, pass_fds=(read_fd,))
+            os.close(read_fd)
+            read_fd = -1
+            os.write(write_fd, server.password.encode("utf-8") + b"\n")
+            os.close(write_fd)
+            write_fd = -1
+        else:
+            raise RuntimeError("streaming archives with password auth requires sshpass")
+        tar.stdout.close()
+        code = proc.wait(timeout=timeout_seconds)
+        tar_code = tar.wait(timeout=60)
+        return code or tar_code
+    except subprocess.TimeoutExpired:
+        proc.kill()
+        tar.kill()
+        return 124
+    finally:
+        for fd in (read_fd, write_fd):
+            if fd >= 0:
+                os.close(fd)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Inspect or use the private experiment server inventory")
     parser.add_argument("--file", default=os.environ.get("DEVIN_ORCH_SERVERS_FILE", "servers.json"))
@@ -291,12 +476,35 @@ def main(argv: list[str] | None = None) -> int:
     run_parser = subparsers.add_parser("run", help="run one policy-bounded SSH command")
     run_parser.add_argument("server")
     run_parser.add_argument("command", nargs=argparse.REMAINDER)
+    for name, help_text in (("push", "copy a local file/dir into the server workdir"),
+                            ("pull", "copy a workdir path into a local directory (rsync semantics: "
+                                     "pulling 'results' into ./x creates ./x/results)")):
+        sp = subparsers.add_parser(name, help=help_text)
+        sp.add_argument("server")
+        sp.add_argument("local", help="local source (push) or destination (pull)")
+        sp.add_argument("remote", help="path relative to the server workdir")
+        sp.add_argument("--exclude", action="append", default=[], help="rsync exclude pattern")
+        sp.add_argument("--delete", action="store_true", help="mirror deletions")
+        sp.add_argument("--dry-run", action="store_true")
+    tp = subparsers.add_parser("push-tar", help="stream local files into one .tar inside the workdir")
+    tp.add_argument("server")
+    tp.add_argument("base", help="local directory the members are relative to")
+    tp.add_argument("remote_file", help="workdir-relative archive path ending in .tar")
+    tp.add_argument("members", nargs="+", help="paths relative to base (use --members-from for long lists)")
     args = parser.parse_args(argv)
     path = Path(args.file)
     try:
         if args.action == "inspect":
             print(json.dumps({"servers": redacted_inventory(path)}, indent=2))
             return 0
+        if args.action == "push-tar":
+            members = list(args.members)
+            if len(members) == 1 and members[0].startswith("@"):
+                members = [m for m in Path(members[0][1:]).read_text().splitlines() if m.strip()]
+            return push_tar(path, args.server, args.base, members, args.remote_file)
+        if args.action in ("push", "pull"):
+            return sync(path, args.server, args.action, args.local, args.remote,
+                        args.exclude, delete=args.delete, dry_run=args.dry_run)
         command = args.command[1:] if args.command[:1] == ["--"] else args.command
         return run_remote(path, args.server, command)
     except Exception as exc:

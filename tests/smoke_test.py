@@ -769,9 +769,9 @@ def test_prompts_module() -> None:
     assert "Serialize all GPU" in BASE_AGENT_PROMPT
     for key, prompt in ROLE_PROMPTS.items():
         assert "subagent" in prompt.lower(), f"role {key} lacks subagent guidance"
-    command = PTYManager.build_command(full)
+    command = PTYManager.build_command(full, cli="devin")
     assert "--model" in command and settings.devin_model in command
-    assert settings.llm_max_tokens == 0
+    assert settings.llm_max_tokens == 4000
     print("  [ok] reviewer requires strict independent web verification")
     print("  [ok] every paper requires a dedicated subagent summary")
     print("  [ok] survey cloning, modular experiments, and paper traceability are required")
@@ -907,7 +907,7 @@ def test_fastapi_project_and_attempt_endpoints() -> None:
             health = client.get("/health").json()
             assert health["llm_model"] == "z-ai/glm-5.3-flash"
             assert health["devin_model"] == "swe-2-high"
-            assert health["llm_max_tokens"] is None
+            assert health["llm_max_tokens"] == 4000
             print("  [ok] project log and numbered agent-session endpoints")
             print("  [ok] traversal and duplicate-agent requests rejected")
             print("  [ok] health reports z-ai/glm-5.3-flash")
@@ -965,7 +965,7 @@ def test_power_loss_restore_and_resume_id() -> None:
     assert restored.approval_mode == ApprovalMode.autonomous
     assert restored.get_agent("survey").status == AgentStatus.stopped
     assert restored.get_agent("survey").devin_session_id == "ubiquitous-color"
-    command = PTYManager.build_command("resume", resume_session_id="ubiquitous-color")
+    command = PTYManager.build_command("resume", resume_session_id="ubiquitous-color", cli="devin")
     assert "-r ubiquitous-color" in command
     autonomous_command = PTYManager.build_command("run", permission_mode="accept-edits")
     assert "--permission-mode accept-edits" in autonomous_command
@@ -1001,7 +1001,7 @@ def test_confirmation_menu_confirms_only_selected_approve_once() -> None:
     sessions = SessionStore()
     session = sessions.create(
         "menu-confirm", "confirm safe command", [],
-        [("worker", "experiment-executor", None, None)],
+        [("worker", "experiment-executor", None, None)], agent_cli="devin",
         approval_mode=ApprovalMode.autonomous,
     )
     pty = PTYManager()

@@ -190,6 +190,10 @@ class AgentAdapter:
         """Find the id of a session started in ``cwd`` at/after ``started_at``."""
         return None
 
+    def last_activity(self, session_id: str) -> Optional[float]:
+        """When the CLI last recorded progress, or None if it can't be told."""
+        return None
+
     def export_trace(self, session_id: str, cwd: Optional[str], dest: Path) -> Optional[Path]:
         """Copy the CLI's transcript for ``session_id`` to ``dest``."""
         return None

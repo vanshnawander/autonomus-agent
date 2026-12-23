@@ -42,12 +42,28 @@ def _append_jsonl(path: Path, obj: dict) -> None:
         f.write(json.dumps(obj, ensure_ascii=False, default=str) + "\n")
 
 
+def _tail_lines(path: Path, count: int, block: int = 1 << 18) -> list[str]:
+    """Last ``count`` lines, reading backwards so huge logs stay cheap."""
+    if count <= 0:
+        return []
+    with path.open("rb") as handle:
+        position = handle.seek(0, os.SEEK_END)
+        data = b""
+        while position > 0 and data.count(b"\n") <= count:
+            step = min(block, position)
+            position -= step
+            handle.seek(position)
+            data = handle.read(step) + data
+    return data.decode("utf-8", "replace").splitlines()[-count:]
+
+
 def _read_jsonl(path: Path, tail: Optional[int] = None) -> list[dict]:
     if not path.exists():
         return []
-    lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
-    if tail is not None:
-        lines = lines[-tail:]
+    if tail is None:
+        lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+    else:
+        lines = _tail_lines(path, tail)
     out = []
     for line in lines:
         line = line.strip()
@@ -58,6 +74,10 @@ def _read_jsonl(path: Path, tail: Optional[int] = None) -> list[dict]:
         except json.JSONDecodeError:
             continue
     return out
+
+
+# Present in a session's log folder once the user has archived the project.
+ARCHIVED_MARKER = ".archived"
 
 
 @dataclass
@@ -123,7 +143,8 @@ class _AgentRecorder:
 
     # --------------------------------------------------------------- audit
 
-    def record_decision(self, decision: dict, raw_request: Optional[dict] = None) -> None:
+    def record_decision(self, decision: dict, raw_request: Optional[dict] = None,
+                        usage: Optional[dict] = None) -> None:
         entry = {
             "timestamp": time.time(),
             "kind": "decision",
@@ -132,6 +153,9 @@ class _AgentRecorder:
         with self._lock:
             _append_jsonl(self.audit_path, entry)
             self.audit_ring.append(entry)
+            if usage:
+                _append_jsonl(self.controller_path.with_name("controller_usage.jsonl"),
+                              {"timestamp": entry["timestamp"], **usage})
             # Also persist the raw controller I/O separately.
             if raw_request is not None:
                 _append_jsonl(self.controller_path, {
@@ -199,6 +223,8 @@ class Recorder:
 
     def __init__(self, log_dir: Optional[Path] = None) -> None:
         self.log_dir = log_dir or settings.log_dir
+        self._event_stats: dict[str, tuple[int, int, Optional[float]]] = {}
+        self._stats_lock = threading.Lock()
         self.log_dir.mkdir(parents=True, exist_ok=True)
         self._sessions: dict[str, Path] = {}
         self._agents: dict[tuple[str, str], _AgentRecorder] = {}
@@ -243,6 +269,22 @@ class Recorder:
         return self._sessions.get(session_id) or (
             (self.log_dir / session_id) if (self.log_dir / session_id).exists() else None
         )
+
+    def set_archived(self, session_id: str, archived: bool) -> bool:
+        """Mark a recorded session as archived. Nothing recorded is deleted."""
+        sdir = self.session_dir(session_id)
+        if sdir is None or not sdir.is_dir():
+            return False
+        marker = sdir / ARCHIVED_MARKER
+        if archived:
+            marker.touch()
+        else:
+            marker.unlink(missing_ok=True)
+        return True
+
+    def is_archived(self, session_id: str) -> bool:
+        sdir = self.session_dir(session_id)
+        return sdir is not None and (sdir / ARCHIVED_MARKER).exists()
 
     # --------------------------------------------------------------- agents
 
@@ -336,6 +378,33 @@ class Recorder:
         if sdir is None:
             return []
         return _read_jsonl(sdir / "events.jsonl", tail)
+
+    def event_stats(self, session_id: str) -> tuple[int, Optional[float]]:
+        """(number of events, time of the newest one) for a recorded session.
+
+        Event logs reach tens of megabytes and the dashboard polls this, so
+        only bytes appended since the previous call are read.
+        """
+        sdir = self.session_dir(session_id)
+        path = sdir / "events.jsonl" if sdir else None
+        if path is None or not path.exists():
+            return 0, None
+        size = path.stat().st_size
+        with self._stats_lock:
+            offset, count, newest = self._event_stats.get(session_id, (0, 0, None))
+            if size < offset:
+                offset, count, newest = 0, 0, None
+            if size > offset:
+                with path.open("rb") as handle:
+                    handle.seek(offset)
+                    while chunk := handle.read(1 << 20):
+                        count += chunk.count(b"\n")
+                for event in reversed(_read_jsonl(path, tail=5)):
+                    if isinstance(event.get("timestamp"), (int, float)):
+                        newest = float(event["timestamp"])
+                        break
+                self._event_stats[session_id] = (size, count, newest)
+        return count, newest
 
     def read_handoffs(self, session_id: str) -> list[dict]:
         sdir = self.session_dir(session_id)

@@ -1,0 +1,54 @@
+% Skeleton for a stage report. Copy it, replace all of the text, then build it.
+\documentclass[11pt]{article}
+\usepackage{researchreport}
+
+\begin{document}
+\reporttitle{Title that states the main result}{Literature survey}{run-id}{\today}
+
+\begin{summarybox}
+\textbf{Question.} What this stage set out to answer.
+
+\textbf{Answer.} The result in two or three sentences, with the key number.
+
+\textbf{Confidence.} How sure we are and what would change the answer.
+
+\textbf{Next.} The one decision or action this report supports.
+\end{summarybox}
+
+\section{Background a reader needs}
+Define the terms and symbols used below.
+
+\section{Findings}
+\begin{finding}{The claim in one sentence}{medium}
+Explain the claim, why it holds, and where it stops holding.
+\end{finding}
+
+\begin{evidence}
+Source or run, exact location, and the number it reports.
+\end{evidence}
+
+\begin{caveat}
+What this evidence does not show.
+\end{caveat}
+
+\section{Comparison}
+\begin{table}[h]
+  \centering
+  \caption{State what the reader should see in this table.}
+  \begin{tabular}{@{}lrr@{}}
+    \toprule
+    Method & Score (\%) & Weights (GB) \\
+    \midrule
+    Baseline & 0.0 & 0.0 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{Open questions}
+\begin{openquestion}
+A question the evidence leaves open, and the smallest test that would settle it.
+\end{openquestion}
+
+% \bibliographystyle{plainnat}
+% \bibliography{references}
+\end{document}
