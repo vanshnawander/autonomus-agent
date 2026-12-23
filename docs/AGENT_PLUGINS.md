@@ -13,7 +13,7 @@ Verified against Devin 3000.11, OpenCode 2.4 (1.x is still supported: the adapte
 
 ## Choosing a CLI
 
-- Default for every agent: `DEVIN_ORCH_AGENT_CLI=claude-code` (default `devin`).
+- Default for every agent: `DEVIN_ORCH_AGENT_CLI=codex` (default `claude-code`).
 - Per session: `"agent_cli": "codex"` in `POST /sessions`, or the CLI picker in the new-session wizard.
 - Per agent: `"agent_cli"` and `"model"` on any entry in `agents`, so one run can mix CLIs (for example, Claude Code for experiments and Codex as the critic).
 - Side tasks: `"agent_cli"` in `POST /sessions/{sid}/agents`.

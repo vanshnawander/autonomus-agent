@@ -19,6 +19,42 @@ FastAPI -> SessionStore -> Orchestrator control loop
                          workspace + recorder
 ~~~
 
+## Code Map
+
+~~~text
+orchestrator/
+  app.py                 wires services, serves the dashboard, refuses cross-site writes
+  api/                   one router per area; context.py holds the shared services
+    sessions agents approvals reports library assistant admin events logs system usage
+  control_loop.py        spawn, watch, and decide for one agent
+  action_executor.py     carry out one controller decision
+  stage_transitions.py   markers, report gate, hand-offs; the only code that moves the stage
+  stage_context.py       runtime context added to a role prompt
+  markers.py             marker patterns
+  prompts/               one Markdown file per role, plus base, report standard, controller
+  library/               papers, ideas and their reading order, reading progress
+  assistant/             answers about the open document (context, threads, service)
+  reports/               contract (paths), latex (build), catalog (listing), gate (enforcement)
+  runtime_settings.py    settings that can change while running
+  searxng.py             search client, ledger, engine fallback, health
+  agents/                one adapter per CLI
+report_template/         researchreport.sty and the report skeleton
+~~~
+
+## Library and assistant
+
+`library/` joins files that agents wrote (`sources.jsonl`, `papers/*.md`, `claims.csv`, `repositories.json`, `ideas.md`, the report's citations) and accepts the field names of older runs. Everything in them is untrusted: PDFs come from a scan of known folders, never from a recorded path, symlinks are skipped, and only http(s) links reach the page. Results are cached until a file changes.
+
+`assistant/` sends the open document to Claude through the Claude Code login, without tools, so text in a paper cannot make it act. The document goes in the system prompt, which the provider caches; follow-up questions are cheap. Reading progress, chats and their token counts live in `config/reading/` and `config/assistant/`, outside the agents' workspace.
+
+## Reports
+
+`reports/contract.py` names the LaTeX document each role hands over. On a valid stage marker, `stage_transitions.py` builds that document. A missing or broken report refuses the marker, sends the agent the error, and looks again only after the sources changed and the agent stopped working. Gate reports must also be newer than the gate's start, so a repeat review cannot pass on the previous one. Five failures in a row pause the agent for a human. Agents started with a custom command are exempt.
+
+Builds treat the source as untrusted: no shell escape, file access limited to the report's folder plus the TeX tree and templates, and a time limit per pass. The PDF beside the source is replaced only by a successful build.
+
+A stage sent back `DEVIN_ORCH_MAX_STAGE_REJECTIONS` times stops and asks for a decision.
+
 ## Session Creation
 
 POST /sessions accepts session_id, relative workspace, exact project_brief, goal, constraints, approval_mode, and agent declarations.
@@ -119,12 +155,29 @@ FastAPI serves dashboard/dist/; build it before server startup. Vite development
 | GET | /logs/{sid}/agents/{aid}/raw | PTY output |
 | GET | /logs/{sid}/agents/{aid}/audit | Executed actions |
 | GET | /logs/{sid}/agents/{aid}/controller | Controller turns |
+| GET | /library, /library/{run} | Projects with material; papers, ideas and reading order |
+| GET | /library/{run}/paper?id=, /library/{run}/pdf?id= | One paper's note and claims; its PDF |
+| PUT | /library/{run}/read | Mark a paper as read or unread |
+| POST | /assistant/{run}/ask | Stream an answer about a paper, idea or file (one JSON object per line) |
+| GET, DELETE | /assistant/{run}/thread?item= | A document's conversation |
+| GET | /reports, /sessions/{sid}/reports | Report library |
+| GET | /reports/{run}/files, /reports/{run}/file?path= | Browse and read artifacts |
+| POST | /reports/{run}/compile | Rebuild one report |
+| GET | /agents | Agents of every loaded run |
+| GET, PUT | /settings | Runtime settings (no secrets) |
+| GET, PUT | /prompts, /prompts/{name} | Role prompts and overrides |
+| GET, POST | /services, /services/{id}/{action} | Test or restart local services |
+| GET | /search, /servers, /system | Search, server inventory, machine load |
 
 ## Configuration
 
 | Setting | Default | Purpose |
 |---|---|---|
-| DEVIN_ORCH_AGENT_CLI | devin | Default CLI: devin, opencode, codex, claude-code |
+| DEVIN_ORCH_AGENT_CLI | claude-code | Default CLI: claude-code, codex, opencode, devin |
+| DEVIN_ORCH_REQUIRE_LATEX_REPORTS | true | Refuse stage markers until the report builds |
+| DEVIN_ORCH_MAX_STAGE_REJECTIONS | 5 | Rejections of one stage before a human decides; 0 = no limit |
+| DEVIN_ORCH_CONFIG_DIR | repository config/ | Dashboard changes to settings and prompts |
+| DEVIN_ORCH_SEARXNG_CONTAINER | searxng-core | Container the dashboard may restart |
 | DEVIN_ORCH_<CLI>_COMMAND / _MODEL / _EXTRA_ARGS | per CLI | Per-CLI executable, model, extra flags |
 | DEVIN_ORCH_AGENT_PLUGINS | unset | Extra adapters as module:Class list |
 | DEVIN_ORCH_DEVIN_COMMAND | devin | Devin executable |
@@ -150,11 +203,7 @@ FastAPI serves dashboard/dist/; build it before server startup. Vite development
 ## Verification
 
 ~~~bash
-conda run -n research-agents python -m pytest -q
-conda run -n research-agents python -m py_compile orchestrator/*.py
-
-cd dashboard
-npm run build
+conda run -n research-agents scripts/check.sh   # tests in shards, UI build, UI lint
 ~~~
 
 Tests cover prompt composition, project-scoped PTYs, approval isolation, exact-once approval execution, markers, recorder writes, workspace containment, brief conflicts, API responses, and terminal behavior.

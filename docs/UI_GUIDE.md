@@ -1,16 +1,18 @@
 # Dashboard Guide
 
-The dashboard is the main way to start, watch, and steer research runs. This guide follows the screens in the order you meet them.
+Everything in the system can be started, watched and controlled from the dashboard. This guide goes through it page by page.
 
 - [Start the dashboard](#start-the-dashboard)
-- [Home page](#home-page)
-- [Start a new run](#start-a-new-run)
-- [The run page](#the-run-page)
-- [Responding when a run needs you](#responding-when-a-run-needs-you)
+- [Finding your way around](#finding-your-way-around)
+- [Work](#work): Dashboard, Projects, Approvals, Agents
+- [Start a project](#start-a-project)
+- [The project page](#the-project-page)
 - [The agent page](#the-agent-page)
+- [Knowledge](#knowledge): Library, Reports, Search
+- [Administration](#administration): Compute, Prompts, Services, Settings, Setup
 - [When to step in](#when-to-step-in)
-- [Checking that a run is really finished](#checking-that-a-run-is-really-finished)
-- [Recovering a stuck or stopped run](#recovering-a-stuck-or-stopped-run)
+- [Checking that a project is really finished](#checking-that-a-project-is-really-finished)
+- [Recovering a stuck or stopped project](#recovering-a-stuck-or-stopped-project)
 
 ## Start the dashboard
 
@@ -20,165 +22,210 @@ conda run --no-capture-output -n research-agents \
   python -m uvicorn orchestrator.app:app --host 127.0.0.1 --port 8765
 ~~~
 
-Open **http://127.0.0.1:8765/**. After rebuilding the dashboard, hard-refresh the browser to load the new version.
+Open **http://127.0.0.1:8765/**. After rebuilding the dashboard, reload the page. If a page says that the server can't show something yet, the server is older than the dashboard: restart it.
 
-The dashboard works on desktops, tablets, and phones. On narrow screens the list of runs moves into a menu (☰) at the top left.
+## Finding your way around
 
-## Home page
+- **Sidebar:** every page, in three groups. A badge on **Approvals** counts what is waiting for you, one on **Agents** counts running agents, and one on **Setup** counts problems. The latest projects are listed below. **Collapse** shrinks the sidebar to icons. On phones it opens from the menu button.
+- **Find anything (Ctrl K or Cmd K):** type part of a name to jump to a page, project or agent, start a project, or search the web.
+- **Online / Offline / Controller error:** the server's state. Click it to open **Services**.
+- **Theme:** follows your system. The button next to the server state switches between system, light and dark.
+- **Links:** the selected tab, report, file and filter are part of the address, so any view can be bookmarked or shared.
+- **Keyboard:** Tab reaches every control. In a tab bar, the arrow keys, Home and End switch tabs. Esc closes dialogs.
 
-| Section | What it tells you |
-|---|---|
-| **Header** | **API online / API offline / Controller error**. If any run is waiting on you, a **Needs you (N)** button appears and takes you there. |
-| **Setup** | The server's readiness checks. When everything passes it shrinks to a single line, "Setup ready". A failed check shows a one-line fix. Only the default agent CLI is required; the others are optional. |
-| **Agent CLIs** | Which CLIs (Devin, OpenCode, Codex, Claude Code) the server can find. **Compare CLIs** shows each one's command, default model, and capabilities. |
-| **Runs** | Every run, newest first, with a status and the current step (for example "Step 5 of 8 · Experiments"). Search by ID, goal, or CLI, or filter by status. |
+## Work
 
-The run statuses are:
+### Dashboard
+
+![Dashboard](assets/dashboard.png)
+
+The four tiles count what waits for you, running projects, completed projects and reports; click one to open its page. If something needs you, it is listed right below and can be answered there. Then come running and recent projects, templates for a new project, the newest reports and the load on this machine.
+
+Setup is a single line while everything is ready. It becomes a list of fixes only when something required fails.
+
+### Projects
+
+Every project in one table. Search by name, goal or CLI, filter by status, and click a column header to sort. Each row can be resumed, stopped or archived. Archived projects leave every list but keep their files; the **Archived** filter shows them with a **Restore** button.
 
 | Status | Meaning |
 |---|---|
 | **Needs you** | An approval or an agent question is waiting. |
 | **Running** | An agent is working. |
-| **Stopped · resumable** | Nothing is running and the run is not finished. Open it and click **Resume run**. |
-| **Completed** | Every stage passed review. |
+| **Stopped** | Nothing is running and the project isn't finished. Click **Resume**. |
+| **Completed** | Every stage passed its reviews. |
 | **Failed** | An agent ended with an error. Check its terminal, then resume. |
 
-## Start a new run
+Removing a project stops its agents. Its files and logs stay on disk.
 
-Click **New run**. The wizard has four steps.
+### Approvals
 
-### 1. Basics
+The inbox for everything that waits on a person, across all projects.
 
-- **Template:**
-  - *Full Research Pipeline:* survey → methodology → experiments → paper, each followed by a critic and a reviewer.
-  - *Literature Survey Only*
-  - *Experiments + Paper*
-- **Research topic:** used to name the run and to title the brief.
-- **Run ID:** filled in from the topic. It names the log folder.
-- **Workspace folder:** defaults to the run ID, under `runs/`. Agents work there and `PROJECT_BRIEF.md` is written there.
+- **Approval:** the controller wants to press a key or send text that the safety rules flag. You see the risk, the exact input, the terminal text it answers and the controller's reason. **Approve** sends exactly that, once. **Deny** dismisses the prompt. The optional note is recorded with your decision.
+- **Question:** the agent asked something, or the controller was unsure and escalated. Your reply is typed into the agent's terminal. If the agent isn't running, the reply is saved for its next start.
 
-### 2. Brief
+### Agents
 
-- **Goal:** one or two sentences.
-- **Constraints:** one enforceable rule per line, for example "Keep peak GPU memory below 6 GB".
-- **Project brief:** the full contract every agent reads before acting. The wizard drafts it from the fields above until you edit it yourself.
+Every agent of every project loaded in the server, with its status, CLI, model and attempts. From a row you can pause, continue, stop or restart the agent, send it a message, or open its terminal.
 
-A useful brief states:
-- the research question
-- evidence rules, including local SearXNG for search
-- datasets and licences
-- baselines and metrics
-- seeds and leakage checks
-- compute and storage limits
-- required artifacts
-- the target venue
-- what would count as failure
+## Start a project
 
-### 3. Agents
+Click **New project**. Nothing starts until the last step.
 
-- **Default agent CLI:** pick from the installed CLIs. CLIs that are not installed are disabled.
-- **Each agent:** you can override the CLI and the model, or add an extra instruction. Mixing CLIs is fine; for example, the critic can run on a different CLI from the work stages.
+1. **Basics:** the research topic and a template. *Full research* runs survey, methodology, experiments and paper. *Literature survey* stops after the survey. *Experiments and paper* starts from a hypothesis you already have. The project ID and the workspace folder in `runs/` are filled in for you.
+2. **Brief:** the goal, the constraints (one enforceable rule per line) and `PROJECT_BRIEF.md`, which every agent reads before acting. It is written from the fields until you edit it. A useful brief names the research question, evidence rules, datasets and licences, baselines and metrics, compute limits, required artifacts and what would count as failure.
+3. **Agents:** the CLI for the project, with the server's default selected. Each agent can use another CLI or model, or get an extra instruction.
+4. **Review:** the approval mode and a last readiness check.
 
-### 4. Review & start
-
-Choose the approval mode:
-
-| Mode | What happens |
+| Approval mode | What happens |
 |---|---|
-| **Manual** | Medium-risk actions, such as installing packages or committing, wait for you. |
-| **Autonomous** | The controller may approve low- and medium-risk actions itself. It needs a controller API key in `.env`. |
+| **Autonomous** | The controller answers low- and medium-risk prompts. It needs a working controller model. |
+| **Manual** | Medium-risk prompts, such as installing packages, wait for you too. |
 
-High-risk actions (deleting files, pushing, publishing, deploying, touching secrets, remote access) always wait for a person, in both modes.
+High-risk actions (deleting data, pushing, publishing, deploying, touching secrets) wait for a person in both modes. That can't be switched off.
 
-Click **Create and start**. If the server rejects the run, for example because a CLI is not installed or the workspace already has a different brief, the reason appears in the wizard.
+## The project page
 
-## The run page
+![Project page](assets/project.png)
 
-The top of the page is always visible:
+The banner says in one sentence what is happening and offers the action that fits: **Resume** or **Stop**. Anything waiting for you appears below it.
 
-1. **Title and goal:** the run ID, the goal (click **Show full goal** for long ones), the default CLI, and the approval mode.
-2. **Status banner:** one sentence saying what is happening, and the main action:
-   - **Resume run** when the run is stopped
-   - **Stop all** while it is running
-   - **Review now** when something is waiting on you
-3. **Action needed:** appears only when you are needed. See [Responding when a run needs you](#responding-when-a-run-needs-you).
-
-Below that, four tabs:
-
-| Tab | What's in it |
+| Tab | Contents |
 |---|---|
-| **Overview** | **Pipeline**: every stage with its critic and reviewer checks, marked *Done*, *In progress*, *Stopped here*, *Failed here*, or *Not started*. "Sent back 2×" means reviewers rejected that stage twice; hover over it to see the latest reason. **Agents**: one row per agent with role, ID, CLI, model, attempts, and status. Use **Terminal** to watch an agent and **Details** for its full record. |
-| **Terminal** | The live screen of one agent, with a picker to switch agents. You can type a line, press Enter, Esc, or Ctrl-C, and pause, stop, or restart the agent. Below it, **Give the agent feedback** offers three ways to deliver a message (see below). |
-| **Activity** | A readable history of the run, newest first. **Key events** hides routine noise, **Everything** shows all events, and **Raw JSON** shows exactly what was recorded. You can filter by agent. |
-| **Settings** | Run details (ID, CLI, approval mode, workspace), **Start a side task** (run an extra agent for a one-off job without changing the pipeline), and **Remove run**. Removing a run stops its agents and removes it from the server; the logs on disk are kept. |
+| **Overview** | The pipeline: each stage with its work, critic and acceptance steps. A linked step opens the report it produced. "Sent back 2×" means reviewers rejected the stage twice; hover to read the latest reason. Below it, the latest reports and the project's agents. |
+| **Library** | Everything the project produced, by stage, with a reading order for each idea. See [Library](#library). |
+| **Reports** | The project's reports by stage, next to a large reader. |
+| **Files** | Everything in `outputs/` and `experiments/`, with previews of text, Markdown, JSON, CSV, LaTeX and PDF files. |
+| **Terminal** | The live screen of one agent. Type a line, press Enter, Esc or Ctrl-C, pause, stop or restart it, or send it a message. |
+| **Activity** | What happened, newest first. **Key events** hides routine noise, **Everything** shows all of it, **Raw JSON** shows what was recorded. |
+| **Settings** | Details, side tasks, the project brief, and removing the project. A side task is an extra agent for a one-off job; the pipeline order doesn't change. |
 
-### Feedback modes
+### Sending a message to an agent
 
-| Mode | When to use it |
+| Choice | When to use it |
 |---|---|
-| **Send now** | The agent is waiting at its prompt and you want to answer directly. The text is typed into the terminal and Enter is pressed. |
-| **Add as guidance for next step** | Default and least disruptive. The terminal is not touched; the controller reads your note before its next decision. |
-| **Interrupt and send** | The agent is going the wrong way. This sends Ctrl-C to stop it, then types your message. |
-
-## Responding when a run needs you
-
-The **Action needed** section can show three kinds of item.
-
-- **Approval request:** the controller wants to press a key or send text that the safety rules flag as risky. You see:
-  - the risk level
-  - exactly what will be sent if you approve (for example "Press Enter")
-  - the terminal text it is responding to, such as a command the agent wants to run
-  - the controller's reason
-
-  Click **Approve** to run exactly that action once, or **Deny** to dismiss the agent's prompt without running anything. You can add an optional note.
-- **Agent question:** the agent printed `AGENT_QUESTION: …`, or the controller escalated because it was unsure or the agent appeared stuck. Type a reply. It is sent straight into that agent's terminal.
-- **Controller error:** the controller LLM is failing, for example rate-limited (429) or misconfigured. The controller retries temporary errors on its own. For persistent ones, fix the key or model in `.env` and restart the server.
+| **Guide the next step** | The default. The controller reads your note before its next decision; the terminal isn't touched. |
+| **Type it now** | The agent is waiting at its prompt and you want to answer directly. |
+| **Interrupt, then type** | The agent is going the wrong way. Presses Ctrl-C first. |
 
 ## The agent page
 
-Open it with **Details** on an agent row. The header shows:
-- the agent's role, status, CLI, and model
-- the **resumable CLI session ID** (with a Copy button), which is what **Resume run** uses
-- the attempt count, how many of those were automatic retries, and start and finish times
+Click an agent's name, or **Full record** above its terminal.
 
-| Tab | What's in it |
+| Tab | Contents |
 |---|---|
-| **Overview** | Summary, the controller's latest decision, and pointers to the other tabs. |
-| **Terminal** | The live screen, while the agent is running. |
-| **Output** | Everything the agent printed, with colour codes removed. **Load more** fetches earlier output. |
-| **Replay** | Step through the screens the controller saw, with a slider. |
-| **Decisions** | Every controller decision with its action, risk, confidence, and reason. You can hide routine waits. |
-| **Keystrokes** | Every input actually sent, and whether it came from the controller, a person, or an automatic startup answer. |
-| **Feedback** | Notes sent to this agent. |
+| **Terminal** | The live screen and controls. |
+| **Summary** | The result, attempts, times, and the ID of the conversation that a restart resumes. |
+| **Output log** | Everything the agent printed. |
+| **Screen replay** | The screens the controller saw, one by one. |
+| **Decisions** | Each controller decision with its risk, confidence and reason. |
+| **Keystrokes** | All input sent, and who sent it: the controller, a person or an automatic startup answer. |
+| **Feedback** | Messages sent to the agent. |
 
-**Output**, **Replay**, **Decisions**, and **Keystrokes** have an **attempt** picker. Every retry or revision is kept as its own numbered attempt.
+The recorded tabs have an **Attempt** picker. Every retry or revision is kept as its own attempt.
+
+## Knowledge
+
+### Library
+
+![Library with the reading order of an idea](assets/library.png)
+
+Everything a project produced, in one place. Pick the project at the top right, then the stage in the bar: Literature survey, Methodology, Experiments, Paper writing, or Project files.
+
+The survey stage has three lists:
+
+- **Ideas**: each research idea with the papers to read for it, in order. *Read first* are the papers the idea names as closest work, with the reason and the page to start at. Then come papers cited in the idea's chapter, then related background. If the survey agent wrote its own order (`reading_lists.json`), that one is used.
+- **Papers**: every paper, most cited in the survey first, with search and topics.
+- **Reports**: the survey, the critic's and reviewer's reports, and the working files. The other stages show this list only.
+
+A paper opens with four views: **Summary** (the agent's note, with formulas), **Paper** (the PDF), **Side by side**, and **Claims** (what the agents took from it; *Open page* jumps to the source). **Mark as read** keeps your progress on the server; **Previous** and **Next** follow the reading order. Paper ids and page numbers in the text are links.
+
+![Focus mode with a paper and the assistant](assets/focus.png)
+
+**Focus** fills the screen with what you are reading. Press Esc to leave.
+
+**Ask assistant** opens a chat about the open paper, idea or report. It reads that document, and for a paper also the idea you came from. Page numbers in its answers open that page. Select text in a summary first to ask about that passage; text inside a PDF has to be pasted. Each document keeps its own chat until you clear it. The assistant cannot change files or talk to the agents. Its model is under **Settings**, its instructions under **Prompts**, its tokens under **Usage**.
+
+Focus and the assistant also work under **Reports**.
+
+### Reports
+
+![Report reader](assets/reports.png)
+
+Every report from every project, grouped by project. Search by title, project or stage, or filter by kind: paper, stage report, critique or review.
+
+LaTeX reports open as PDF and Markdown is shown formatted. **Source** shows the text behind a report. **Open** uses a new browser tab, **Download** saves the file.
+
+| Badge | Meaning |
+|---|---|
+| **PDF out of date** | The source changed after the PDF was built. Click **Rebuild**. |
+| **Not built** | There is no PDF yet. Click **Build PDF**, or read the source. |
+| **Build failed** | LaTeX reported an error. Open the log above the reader. The last PDF that worked is still shown. |
+
+### Search
+
+Searches papers, code and the web through the local SearXNG, the same source the agents use. The page names engines that didn't answer.
+
+## Administration
+
+### Compute
+
+CPU, memory, disk and GPU use of this machine, and the remote servers agents may use with their limits and allowed commands. Remote servers are defined in `servers.json`; passwords never reach the browser.
+
+### Usage
+
+Tokens per project, for Claude Code agents, their subagents and the controller. Open a project's **Usage** tab to see them by agent, model and subagent. Counts come from Claude Code's own transcripts and are kept with the project's logs. Other CLIs don't report theirs, so they are listed as not counted.
+
+### Prompts
+
+The instructions of every role, of the controller, and those shared by all agents. Edit and **Save**, compare your version with the built-in one, or **Reset**. A change applies the next time an agent starts.
+
+### Services
+
+SearXNG, the controller model and LaTeX, each with its state and a **Test now** button. SearXNG can also be restarted.
+
+### Settings
+
+The orchestrator's runtime settings. Each shows where its value comes from: set here, from `.env`, or the default. **Reset** returns to the value from `.env` or the default. Settings marked "needs restart" apply after the server restarts.
+
+API keys and passwords are only shown as configured or not configured. Set them in `.env` on the server.
+
+### Setup
+
+Readiness checks with a fix for each problem, and the agent CLIs found on the server.
 
 ## When to step in
 
-Leave agents alone while they search, download, build, or train; interrupting wastes work. Step in when:
-- **Action needed** shows an item
+Leave agents alone while they search, download, build or train; interrupting wastes work. Step in when:
+
+- something is listed under **Approvals**
 - an agent has been idle at its prompt for a long time
-- an agent's process failed (status *Failed*)
-- you can see an evidence-quality problem, such as an unverified source or a metric that doesn't match the claim
+- an agent failed
+- you see an evidence problem, such as an unverified source or a metric that doesn't match the claim
 
-Prefer **Add as guidance for next step** over interrupting.
+Prefer **Guide the next step** over interrupting.
 
-## Checking that a run is really finished
+## Checking that a project is really finished
 
-A run shows **Completed** only after every stage's reviewer printed an exact `APPROVE` marker for it. Before trusting the results, check:
-1. **Critic reports:** every stage has one in `outputs/critiques/`, showing real adversarial checks.
-2. **Reviewer reports:** every stage has one in `outputs/reviews/`, approving the correct preceding stage.
-3. **Artifacts:** the required files exist in the workspace.
-4. **Evidence:** claims map to primary sources or recorded metrics.
-5. **Failures kept:** failed and negative runs are still recorded.
-6. **Paper:** the paper builds and the reproduction commands work.
+A project is **Completed** only after the reviewer approved every stage. Before trusting the results, check:
 
-## Recovering a stuck or stopped run
+1. **Critiques:** every stage has one, and it shows real adversarial checks.
+2. **Reviews:** every stage has one, and it approves the right stage.
+3. **Files:** the required artifacts exist.
+4. **Evidence:** claims lead to primary sources or recorded metrics.
+5. **Failures:** failed and negative runs are still recorded.
+6. **Paper:** it builds, and the reproduction commands work.
 
-1. Open the run. The banner says what state it is in.
-2. Read the agent's **Terminal** and its latest decision under **Details → Decisions**.
-3. If an approval or question is waiting, answer it under **Action needed**.
-4. If the run is stopped, click **Resume run**. The active stage's agent continues its previous CLI conversation when one was recorded. Otherwise it restarts that stage fresh, keeping all files and earlier attempts.
-5. Use **Restart** on the Terminal tab only after confirming the agent cannot make progress.
+The first two are under **Reports**, the rest under **Files**.
 
-Runs stay visible after the server restarts. Running agents are not restarted automatically; click **Resume run** to continue.
+## Recovering a stuck or stopped project
+
+1. Open the project and read the banner.
+2. If something is waiting for you, answer it.
+3. Look at the agent's **Terminal** and, in its full record, at **Decisions**.
+4. If the project is stopped, click **Resume**. The stage continues its earlier conversation if one was recorded. Otherwise it starts again, keeping all files and earlier attempts.
+5. Use **Restart** only when the agent clearly can't make progress.
+
+If the header says **Controller error**, open **Services** and test the controller model. Temporary errors are retried by themselves; for others, fix the key in `.env` or the model under **Settings**.
+
+Projects stay listed after the server restarts, but their agents don't start by themselves. Click **Resume** to continue.
