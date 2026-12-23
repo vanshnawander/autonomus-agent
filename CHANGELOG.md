@@ -6,6 +6,7 @@ What changed in each version. New work is listed under *Unreleased* until its ve
 
 - The fans of an MSI laptop run at full speed while a run uses its GPU, and return to automatic a minute after. Needs `scripts/setup_fan_control.sh` once; the switch is under **Settings > This machine**.
 - Critics have a command that lists the risky commands agents ran, so their audit no longer waits for an approval.
+- Agents are told to write prose with their file tool, because text that only mentions a dangerous command inside a shell command stops the run for an approval.
 
 ## 0.1.0 - 2026-12-23
 

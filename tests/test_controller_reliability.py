@@ -300,3 +300,12 @@ def test_audit_lists_risky_commands_that_ran_and_only_those(tmp_path):
     out = audit(tmp_path, "survey")
     assert "- rm -rf build" in out and "- git push origin x" in out and "Bash 4" in out and "- sudo ls" in out and "pwd" not in out
     assert "ls papers" not in out and "cat notes" not in out and "unreadable" in out
+
+
+def test_every_agent_is_told_to_keep_prose_out_of_shell_commands():
+    from orchestrator.stage_context import build_stage_context
+
+    session = SimpleNamespace(goal="g", constraints=[], workspace=None, project_brief_path=None)
+    memory = SimpleNamespace(extra_prompt=None, kind="auxiliary")
+    for key in ("literature-survey", "critic", "paper-writer"):
+        assert "not inside a shell command" in build_stage_context(session, memory, SimpleNamespace(key=key))

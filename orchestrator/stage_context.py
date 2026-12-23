@@ -53,6 +53,11 @@ def build_stage_context(
         parts.append(f"Persistent instruction for this role:\n{mem.extra_prompt}")
     if extra_prompt:
         parts.append(f"Current-stage instruction:\n{extra_prompt}")
+    parts.append(
+        "Write notes, instructions for subagents and other prose with your file-writing tool, not inside a shell "
+        "command. The safety gate reads whole commands, so prose that merely mentions a dangerous command stops "
+        "the run until the owner answers. This is no way around the gate: commands you do run stay subject to it."
+    )
     if role.key in _SEARCH_ROLES:
         parts.append(
             f"Mandatory search command: {search_command()} "
