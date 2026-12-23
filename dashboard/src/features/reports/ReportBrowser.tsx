@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { Splitter } from "@/components/Splitter";
 import { Chip } from "@/components/ui";
 import { textLinker } from "@/features/reading/linkText";
 import { ReadingFrame } from "@/features/reading/ReadingFrame";
@@ -56,6 +57,7 @@ export function ReportBrowser({
           </section>
         ))}
       </nav>
+      <Splitter name="list" label="Resize the list" />
       <ReportReader
         key={key}
         report={current}

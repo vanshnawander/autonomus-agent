@@ -19,6 +19,7 @@ The dashboard uses this same API, so anything you can do in the UI you can scrip
 | `GET /library`, `GET /library/{run}` | Projects with material; papers, ideas and reading order. |
 | `GET /library/{run}/paper?id=`, `GET /library/{run}/pdf?id=` | One paper's summary and claims; its PDF. |
 | `POST /assistant/{run}/ask` | Stream an answer about a paper, idea or report. |
+| `POST /assistant/{run}/explain`, `GET /assistant/{run}/explanation?item=` | Write a paper's step-by-step explanation; read the saved one. |
 | `GET /reports`, `GET /reports/{run}/file?path=` | Reports and files. |
 | `GET /usage` | Tokens per project. |
 | `GET /logs/{sid}/agents/{aid}/raw` | Raw terminal transcript. |

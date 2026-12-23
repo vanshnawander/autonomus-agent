@@ -1,8 +1,4 @@
 /* Reading library: ideas with ordered papers next to a reader. */
-.browser.library {
-  grid-template-columns: minmax(250px, 340px) minmax(0, 1fr);
-}
-
 .notice + .browser.library { margin-top: 12px; }
 
 .library-mode { padding-bottom: 8px; }
@@ -53,6 +49,8 @@
   text-underline-offset: 2px;
   cursor: pointer;
 }
+
+.link-hold { white-space: nowrap; }
 
 .reading-plan {
   max-width: 78ch;
@@ -120,7 +118,7 @@
 .paper-split {
   display: grid;
   flex: 1;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: var(--pane) minmax(0, 1fr);
   min-height: 0;
 }
 
@@ -155,11 +153,6 @@
   display: block;
   padding: 4px 0;
   overflow: auto hidden;
-}
-
-@media (max-width: 1100px) {
-  .paper-split { grid-template: repeat(2, minmax(0, 1fr)) / minmax(0, 1fr); }
-  .paper-split .pdf-frame { border-top: 1px solid var(--border); border-left: 0; }
 }
 
 @media (max-width: 860px) {

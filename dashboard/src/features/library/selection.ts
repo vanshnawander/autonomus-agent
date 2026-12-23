@@ -1,7 +1,7 @@
 import type { Idea, Library, Paper, Reading, ReadingTier } from "@/lib/types";
 
-export type PaperView = "summary" | "pdf" | "split" | "claims";
-const VIEWS: PaperView[] = ["summary", "pdf", "split", "claims"];
+export type PaperView = "summary" | "explained" | "pdf" | "split" | "claims";
+const VIEWS: PaperView[] = ["summary", "explained", "pdf", "split", "claims"];
 
 /** What is open, read from the URL so every view can be linked. */
 export interface Selection {

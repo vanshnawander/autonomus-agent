@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Icon } from "@/components/Icon";
+import { Splitter } from "@/components/Splitter";
 import { AssistantPanel } from "./AssistantPanel";
 import type { RenderText } from "./linkText";
 
@@ -92,6 +93,7 @@ export function ReadingFrame({
       </div>
       <div className="reading-main" ref={main}>
         {children}
+        {open && <Splitter name="assistant" label="Resize the assistant" from="end" />}
         {open && (
           <AssistantPanel
             key={item}

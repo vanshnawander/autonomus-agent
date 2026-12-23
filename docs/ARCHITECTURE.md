@@ -33,7 +33,7 @@ orchestrator/
   markers.py             marker patterns
   prompts/               one Markdown file per role, plus base, report standard, controller
   library/               papers, ideas and their reading order, reading progress
-  assistant/             answers about the open document (context, threads, service)
+  assistant/             answers about the open document (context, threads, service), explanations of papers (explain)
   reports/               contract (paths), latex (build), catalog (listing), gate (enforcement)
   runtime_settings.py    settings that can change while running
   searxng.py             search client, ledger, engine fallback, health
@@ -107,6 +107,8 @@ Terminal text, repository files, and web pages are untrusted input. The controll
 
 High-risk gating is immutable. Approval items and resolutions are session-scoped. Approval executes the inspected decision exactly once; denial dismisses the terminal confirmation.
 
+Risk is judged on the request in the permission prompt, all of it and nothing else. If the CLI hides part of the request, or does not show where it starts, the end of the screen and the recent output are judged instead.
+
 ## Agent CLI PTYs
 
 orchestrator/pty_manager.py starts one CLI process per attempt, directly from an argv (never through a shell). Each agent's CLI is chosen per agent, then per session, then by `DEVIN_ORCH_AGENT_CLI`. The adapter plugin in orchestrator/agents/ (see docs/AGENT_PLUGINS.md) builds the launch flags, cleans the child environment, answers known first-run dialogs, recognises the CLI's approval menu and busy state, and finds the resumable session id.
@@ -160,6 +162,8 @@ FastAPI serves dashboard/dist/; build it before server startup. Vite development
 | PUT | /library/{run}/read | Mark a paper as read or unread |
 | POST | /assistant/{run}/ask | Stream an answer about a paper, idea or file (one JSON object per line) |
 | GET, DELETE | /assistant/{run}/thread?item= | A document's conversation |
+| POST | /assistant/{run}/explain | Write and keep a step-by-step explanation of a paper, streamed the same way |
+| GET | /assistant/{run}/explanation?item= | The saved explanation, or null |
 | GET | /reports, /sessions/{sid}/reports | Report library |
 | GET | /reports/{run}/files, /reports/{run}/file?path= | Browse and read artifacts |
 | POST | /reports/{run}/compile | Rebuild one report |

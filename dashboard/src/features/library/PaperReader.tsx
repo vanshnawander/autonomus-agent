@@ -1,12 +1,15 @@
+import { useState } from "react";
 import { Icon } from "@/components/Icon";
+import { Splitter } from "@/components/Splitter";
 import { Chip, Empty, LoadError, Segmented, Spinner } from "@/components/ui";
 import type { RenderText } from "@/features/reading/linkText";
-import { MarkdownView } from "@/features/reports/MarkdownView";
 import { PdfFrame } from "@/features/reports/PdfFrame";
 import { useAsync } from "@/hooks/useAsync";
 import { apiClient, paperPdfUrl } from "@/lib/api";
 import type { Paper, PaperDetail, Reading } from "@/lib/types";
+import { ExplainView } from "./ExplainView";
 import { byline, type PaperView } from "./selection";
+import { SummaryView } from "./SummaryView";
 
 function Claims({ detail, onPage }: { detail: PaperDetail; onPage: (page: number) => void }) {
   if (!detail.claims.length) return <Empty title="No claims were extracted from this paper" />;
@@ -37,18 +40,7 @@ function Claims({ detail, onPage }: { detail: PaperDetail; onPage: (page: number
   );
 }
 
-function Summary({ detail, renderText }: { detail: PaperDetail; renderText: RenderText }) {
-  // The reader's header already shows the title.
-  const text = detail.note?.replace(/^\s*#\s+.*\n/, "") ?? (detail.abstract && `## Abstract\n\n${detail.abstract}`);
-  if (!text) return <Empty title="No summary for this paper">The agents haven't written one.</Empty>;
-  return (
-    <div className="text-view" tabIndex={0} role="document" aria-label="Summary">
-      <MarkdownView text={text} renderText={renderText} />
-    </div>
-  );
-}
-
-/** One paper: summary, the PDF, both side by side, and the extracted claims. */
+/** One paper: summary, step-by-step explanation, the PDF, text and PDF side by side, and the extracted claims. */
 export function PaperReader({
   run,
   paper,
@@ -82,6 +74,7 @@ export function PaperReader({
   renderText: RenderText;
 }) {
   const detail = useAsync(() => apiClient.paper(run, paper.id), `paper:${run}/${paper.id}`);
+  const [beside, setBeside] = useState<"summary" | "explained">("summary");
   const shown = !paper.has_pdf && (view === "pdf" || view === "split") ? "summary" : view;
   const url = paperPdfUrl(run, paper.id);
   const pdf = <PdfFrame url={url} title={paper.title} page={page} />;
@@ -91,14 +84,28 @@ export function PaperReader({
     if (detail.error) return <LoadError what="this paper" error={detail.error} onRetry={detail.refresh} />;
     if (!detail.data) return <Spinner label="Loading paper…" />;
     if (shown === "claims") return <Claims detail={detail.data} onPage={(p) => onView("pdf", p)} />;
-    const summary = <Summary detail={detail.data} renderText={renderText} />;
-    return shown === "split" ? (
+    const explained = <ExplainView run={run} paper={paper.id} renderText={renderText} />;
+    if (shown === "explained") return explained;
+    if (shown === "summary") return <SummaryView detail={detail.data} renderText={renderText} onExplain={() => onView("explained")} />;
+    return (
       <div className="paper-split">
-        {summary}
+        <div className="paper-text">
+          <div className="paper-text-bar">
+            <Segmented
+              label="Text beside the paper"
+              value={beside}
+              onChange={setBeside}
+              options={[
+                { value: "summary", label: "Summary" },
+                { value: "explained", label: "Explained" },
+              ]}
+            />
+          </div>
+          {beside === "explained" ? explained : <SummaryView detail={detail.data} renderText={renderText} />}
+        </div>
+        <Splitter name="paper" label="Resize the text and the paper" />
         {pdf}
       </div>
-    ) : (
-      summary
     );
   };
 
@@ -136,6 +143,7 @@ export function PaperReader({
           onChange={(v) => onView(v, page)}
           options={[
             { value: "summary" as PaperView, label: "Summary" },
+            { value: "explained" as PaperView, label: "Explained" },
             ...(paper.has_pdf
               ? [
                   { value: "pdf" as PaperView, label: "Paper" },

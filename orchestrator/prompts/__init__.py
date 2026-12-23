@@ -16,7 +16,7 @@ _DIR = Path(__file__).resolve().parent
 ROLE_KEYS: tuple[str, ...] = (
     "literature-survey", "methodology", "experiment-executor", "paper-writer", "critic", "reviewer",
 )
-PROMPT_NAMES: tuple[str, ...] = ("base", "report_standard", *ROLE_KEYS, "controller", "assistant")
+PROMPT_NAMES: tuple[str, ...] = ("base", "report_standard", *ROLE_KEYS, "controller", "assistant", "explain")
 
 
 def _default(name: str) -> str:
@@ -29,7 +29,7 @@ CONTROLLER_SYSTEM_PROMPT = _default("controller")
 ROLE_PROMPTS: dict[str, str] = {key: _default(key) for key in ROLE_KEYS}
 _DEFAULTS: dict[str, str] = {
     "base": BASE_AGENT_PROMPT, "report_standard": REPORT_STANDARD,
-    "controller": CONTROLLER_SYSTEM_PROMPT, "assistant": _default("assistant"), **ROLE_PROMPTS,
+    "controller": CONTROLLER_SYSTEM_PROMPT, "assistant": _default("assistant"), "explain": _default("explain"), **ROLE_PROMPTS,
 }
 
 

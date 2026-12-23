@@ -54,6 +54,9 @@ class MenuState:
     approve_selected: bool = False
     # Last lines of the menu, shown to humans approving it.
     excerpt: str = ""
+    # Everything being approved, without the conversation around it. None when
+    # the CLI does not mark where the request starts or part of it is hidden.
+    request: Optional[str] = None
 
 
 @dataclass(frozen=True)

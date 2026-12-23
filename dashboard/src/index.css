@@ -14,5 +14,7 @@
 @import "./styles/reader.css";
 @import "./styles/library.css";
 @import "./styles/reading.css";
+@import "./styles/summary.css";
+@import "./styles/splitter.css";
 @import "./styles/admin.css";
 @import "./styles/wizard.css";

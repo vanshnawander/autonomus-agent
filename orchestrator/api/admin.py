@@ -29,6 +29,7 @@ _PROMPT_TITLES = {
     "reviewer": ("Reviewer", "gate"),
     "controller": ("Controller", "controller"),
     "assistant": ("Reading assistant", "controller"),
+    "explain": ("Paper explanations", "controller"),
 }
 
 

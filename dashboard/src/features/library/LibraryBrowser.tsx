@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { Icon } from "@/components/Icon";
+import { Splitter } from "@/components/Splitter";
 import { ActionMessage, Empty, LoadError, Notice, Segmented, Spinner } from "@/components/ui";
 import { textLinker } from "@/features/reading/linkText";
 import { ReadingFrame } from "@/features/reading/ReadingFrame";
@@ -228,6 +229,7 @@ function Loaded({
       ) : (
         <div className={`browser library ${paper || params.has("idea") ? "has-selection" : ""}`}>
           <LibraryList library={library} read={read} selection={selection} header={modes} onSelect={select} />
+          <Splitter name="list" label="Resize the list" />
           {reader()}
         </div>
       )}

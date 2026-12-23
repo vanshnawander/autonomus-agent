@@ -2,7 +2,7 @@
 
 Run a full research project (literature survey → methodology → experiments → paper) with terminal coding agents. An adversarial **critic** and an independent **reviewer** check every stage, and a person approves anything risky.
 
-![Approving a request, then reading a paper with the assistant](docs/assets/demo.gif)
+![Approving a request, then reading a paper with an explanation and the assistant](docs/assets/demo.gif)
 
 **[Documentation](https://vanshnawander.github.io/autonomus-agent/)** · [Getting started](docs/getting-started.md) · [Dashboard guide](docs/UI_GUIDE.md) · [Contributing](#contributing)
 
@@ -13,8 +13,8 @@ Run a full research project (literature survey → methodology → experiments �
 | Follow projects and answer agents | Read papers in order, by idea |
 |---|---|
 | ![Dashboard with an approval request](docs/assets/dashboard.png) | ![Library with a reading order](docs/assets/library.png) |
-| **Read full screen and ask questions** | **Every stage hands over a compiled report** |
-| ![Focus mode with a PDF and the assistant](docs/assets/focus.png) | ![A LaTeX report in the reader](docs/assets/reports.png) |
+| **Get any paper explained step by step** | **Read next to the PDF and ask questions** |
+| ![A paper explained step by step](docs/assets/explained.png) | ![Focus mode with a PDF and the assistant](docs/assets/focus.png) |
 
 The images show sample data. After the [quick start](#quick-start) install, you can click through it yourself without any agents: `conda run --no-capture-output -n research-agents python docs/demo/serve.py`, then open http://127.0.0.1:8790.
 

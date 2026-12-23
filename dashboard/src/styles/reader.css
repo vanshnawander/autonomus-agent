@@ -1,7 +1,7 @@
 /* List next to a large reader: reports, files and prompts. */
 .browser {
   display: grid;
-  grid-template-columns: minmax(230px, 300px) minmax(0, 1fr);
+  grid-template-columns: var(--list-w) minmax(0, 1fr);
   height: max(540px, calc(100dvh - var(--topbar) - 32px));
   overflow: hidden;
   border: 1px solid var(--border);
@@ -138,6 +138,7 @@
 }
 
 .reader-body {
+  container: reader / inline-size;
   display: flex;
   flex: 1;
   flex-direction: column;

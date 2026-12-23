@@ -1,4 +1,5 @@
 import { useRef } from "react";
+import { Splitter } from "@/components/Splitter";
 import { useSearchParams } from "react-router-dom";
 import { Chip, LoadError, PageHeader, Spinner } from "@/components/ui";
 import { useAsync } from "@/hooks/useAsync";
@@ -64,6 +65,7 @@ export function PromptsPage() {
               </section>
             ))}
           </nav>
+          <Splitter name="list" label="Resize the list" />
           <PromptEditor
             key={current.role}
             entry={current}

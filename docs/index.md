@@ -16,7 +16,7 @@ Run a full research project with terminal coding agents: literature survey, meth
 
 - **Read what the agents found**
 
-    Papers in reading order for each idea, with summaries, PDFs and page-linked claims. Full-screen focus mode and an assistant for questions.
+    Papers in reading order for each idea, with summaries, PDFs and page-linked claims. Step-by-step explanations, a full-screen focus mode, resizable panes, and an assistant for questions.
 
     [Library](UI_GUIDE.md#library)
 

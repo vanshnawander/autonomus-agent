@@ -407,6 +407,12 @@ export interface AssistantThread {
   messages: AssistantMessage[];
 }
 
+export interface Explanation {
+  text: string;
+  at: number;
+  model: string;
+}
+
 export type AssistantEvent = { delta: string } | { done: true } | { error: string } | { truncated: true };
 
 export interface PaperDetail {

@@ -97,8 +97,20 @@ Computes exact attention block by block in fast on-chip memory, so the $n \times
 ## Limitations
 Needs a GPU kernel written for each attention variant.
 
+## Baselines
+Standard attention in PyTorch and Megatron-LM; several approximate attention methods.
+
+## Metrics
+Training time, forward and backward run time, memory traffic.
+
+## Code
+https://github.com/HazyResearch/flash-attention
+
 ## Relation to other papers
 Same output as 1706.03762. Shows that cheaper arithmetic, as in 2004.05150, does not guarantee a shorter run time.
+
+## Teaching note
+A graphics card can calculate faster than it can fetch numbers from its main memory. This method works through attention in small blocks that fit in the fast memory on the chip, and never writes the huge table of scores out. The answer is exactly the same; only the waiting is shorter.
 """,
 }
 

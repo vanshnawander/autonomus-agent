@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Splitter } from "@/components/Splitter";
 import { Chip, Empty } from "@/components/ui";
 import { FilePreview } from "@/features/reports/FilesBrowser";
 import { ReportReader } from "@/features/reports/ReportReader";
@@ -63,6 +64,7 @@ export function StageDocuments({
           );
         })}
       </nav>
+      <Splitter name="list" label="Resize the list" />
       {current?.report ? (
         <ReportReader key={current.path} report={current.report} page={page} onBack={() => onSelect(null)} onChanged={onChanged} />
       ) : current?.file ? (

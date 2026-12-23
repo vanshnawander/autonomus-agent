@@ -30,34 +30,42 @@ def _message(history: list[threads.Message], question: str, selection: Optional[
     return "\n\n".join([*parts, question])
 
 
-async def ask(run: str, item: str, material: Material, question: str, selection: Optional[str] = None) -> AsyncIterator[dict]:
+async def stream_answer(run: str, system: str, message: str) -> AsyncIterator[dict]:
     """Yield {"delta"} pieces, then {"done"}; {"error"} when the model fails."""
     global _running
     if _running >= MAX_PARALLEL:
         raise Busy(f"{MAX_PARALLEL} answers are already being written; try again in a moment")
     _running += 1
-    asked = threads.Message(role="user", text=question, at=time.time(), selection=selection)
-    text, finished = "", False
-    # The material goes in the system prompt, where the provider caches it, so
-    # follow-up questions about the same document cost little.
-    system = f"{get_prompt('assistant')}\n\n{material.text}"
     try:
-        stream = claude_completion.stream(
-            get_adapter("claude-code").command(), settings.assistant_model, system,
-            _message(threads.read_thread(run, item), question, selection),
-        )
-        async for piece, usage in stream:
+        async for piece, usage in claude_completion.stream(
+            get_adapter("claude-code").command(), settings.assistant_model, system, message,
+        ):
             if usage:
                 threads.record_usage(run, usage)
             if piece:
-                text += piece
                 yield {"delta": piece}
-        finished = True
         yield {"done": True}
     except RuntimeError as exc:
         yield {"error": str(exc)}
     finally:
         _running -= 1
+
+
+async def ask(run: str, item: str, material: Material, question: str, selection: Optional[str] = None) -> AsyncIterator[dict]:
+    """Answer a question about the open item and save both."""
+    asked = threads.Message(role="user", text=question, at=time.time(), selection=selection)
+    text, finished = "", False
+    # The material goes in the system prompt, where the provider caches it, so
+    # follow-up questions about the same document cost little.
+    stream = stream_answer(run, f"{get_prompt('assistant')}\n\n{material.text}",
+                           _message(threads.read_thread(run, item), question, selection))
+    try:
+        async for event in stream:
+            text += event.get("delta", "")
+            finished = finished or "done" in event
+            yield event
+    finally:
+        await stream.aclose()
         # A stopped answer is kept: the person already read part of it.
         if text:
             threads.append(run, item, asked, threads.Message(role="assistant", text=text, at=time.time(), partial=not finished))

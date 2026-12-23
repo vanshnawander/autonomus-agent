@@ -24,18 +24,25 @@ export function textLinker(papers: Paper[], onPaper: (paper: Paper, page: number
         const page = Number(m[2] ?? m[3]) || null;
         const here = !m[1] || paper === current;
         if (here ? !(page && onPage) : !paper) continue;
-        out.push(text.slice(last, m.index));
+        // Brackets and full stops stay on the same line as the link.
+        const open = text.slice(last, m.index).match(/[([]$/)?.[0] ?? "";
+        const end = m.index + m[0].length;
+        const close = text.slice(end).match(/^[)\].,;:]+/)?.[0] ?? "";
+        out.push(text.slice(last, m.index - open.length));
         out.push(
-          <button
-            key={m.index}
-            className="link-button"
-            title={here ? `Open page ${page}` : paper!.title}
-            onClick={() => (here ? onPage!(page!) : onPaper(paper!, page))}
-          >
-            {m[0]}
-          </button>,
+          <span key={m.index} className="link-hold">
+            {open}
+            <button
+              className="link-button"
+              title={here ? `Open page ${page}` : paper!.title}
+              onClick={() => (here ? onPage!(page!) : onPaper(paper!, page))}
+            >
+              {m[0]}
+            </button>
+            {close}
+          </span>,
         );
-        last = m.index + m[0].length;
+        last = end + close.length;
       }
       out.push(text.slice(last));
       return out;

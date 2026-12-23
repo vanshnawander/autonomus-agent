@@ -72,7 +72,7 @@
   display: flex;
   flex: none;
   flex-direction: column;
-  width: clamp(320px, 28%, 460px);
+  width: var(--assistant-w);
   min-height: 0;
   border-left: 1px solid var(--border);
   background: var(--surface);

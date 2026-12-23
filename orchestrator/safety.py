@@ -133,16 +133,22 @@ class SafetyGate:
         terminal_context: str = "",
         allow_auto_approve: Optional[bool] = None,
         screen_excerpt: str = "",
+        request: Optional[str] = None,
     ) -> tuple[bool, Optional[ApprovalItem]]:
         """Decide whether the control loop may execute `decision` right now.
 
         Returns (may_proceed, pending_approval). If may_proceed is False the
         loop must wait for a human to approve via the API.
+
+        `request` is the complete text being approved, when the CLI shows where
+        it starts. It is then judged alone: the conversation around it may
+        mention anything, and a long command must not be judged by its end.
         """
         text = decision.text
         # A bare `y`/Enter can approve a dangerous command shown only in the
         # terminal. Classify both the proposed keystroke and the prompt context.
-        risk = classify_risk("\n".join(part for part in (terminal_context[-2000:], text or "") if part), decision)
+        context = request if request is not None else terminal_context[-2000:]
+        risk = classify_risk("\n".join(part for part in (context, text or "") if part), decision)
         # Describe what the keystroke would actually do. A bare Enter on a CLI
         # approval menu used to render as "<action>", leaving the human
         # approver blind to the command being confirmed.
@@ -151,8 +157,9 @@ class SafetyGate:
         else:
             key = f" {decision.key}" if decision.key else ""
             proposed = f"<{decision.action.value}{key}>"
-        if screen_excerpt:
-            proposed += f"\n\nTerminal shows:\n{screen_excerpt[-800:]}"
+        if request or screen_excerpt:
+            shown = request[:6000] if request else screen_excerpt[-800:]
+            proposed += f"\n\nTerminal shows:\n{shown}"
 
         if risk == Risk.high:
             item = ApprovalItem(

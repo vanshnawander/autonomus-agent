@@ -26,13 +26,22 @@ class Message(BaseModel):
     partial: bool = False
 
 
-def _path(run: str, item: str) -> Path:
-    return settings.config_dir / "assistant" / run / f"{hashlib.sha256(item.encode()).hexdigest()[:24]}.json"
+def item_path(run: str, item: str, kind: str = "") -> Path:
+    name = hashlib.sha256(item.encode()).hexdigest()[:24]
+    return settings.config_dir / "assistant" / run / f"{name}{kind and '.' + kind}.json"
+
+
+def write_json(path: Path, data: dict[str, Any]) -> None:
+    """Replace the file in one step, so that a reader never sees half of it."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    pending = path.with_suffix(".pending")
+    pending.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+    pending.replace(path)
 
 
 def read_thread(run: str, item: str) -> list[Message]:
     try:
-        data = json.loads(_path(run, item).read_text(encoding="utf-8"))
+        data = json.loads(item_path(run, item).read_text(encoding="utf-8"))
         return [Message.model_validate(m) for m in data["messages"]]
     except (OSError, ValueError, KeyError, TypeError, ValidationError):
         return []
@@ -41,16 +50,12 @@ def read_thread(run: str, item: str) -> list[Message]:
 def append(run: str, item: str, *messages: Message) -> None:
     with _lock:
         thread = [*read_thread(run, item), *messages]
-        path = _path(run, item)
-        path.parent.mkdir(parents=True, exist_ok=True)
-        pending = path.with_suffix(".pending")
-        pending.write_text(json.dumps({"item": item, "messages": [m.model_dump() for m in thread]}, ensure_ascii=False), encoding="utf-8")
-        pending.replace(path)
+        write_json(item_path(run, item), {"item": item, "messages": [m.model_dump() for m in thread]})
 
 
 def clear_thread(run: str, item: str) -> None:
     with _lock:
-        _path(run, item).unlink(missing_ok=True)
+        item_path(run, item).unlink(missing_ok=True)
 
 
 def record_usage(run: str, counts: dict[str, Any]) -> None:

@@ -4,7 +4,7 @@
     python docs/demo/capture.py
 
 Needs Playwright with Chrome, ffmpeg, and a Claude Code login (the assistant
-answers one real question). Run it after a visible change to the dashboard.
+writes one explanation and answers one question). Run it after a visible change to the dashboard.
 """
 from __future__ import annotations
 
@@ -60,6 +60,19 @@ class Film:
         await self.page.wait_for_timeout(wait)
         await self.snap(hold)
 
+    async def drag(self, target, distance: int) -> None:
+        box = await target.bounding_box()
+        x, y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+        await self.page.mouse.move(x, y)
+        await self.page.mouse.down()
+        for step in range(1, 6):
+            at = x + distance * step / 5
+            await self.page.mouse.move(at, y)
+            await self.page.evaluate("([x, y]) => { const c = document.getElementById('demo-cursor'); c.style.left = x + 'px'; c.style.top = y + 'px'; }", [at, y])
+            await self.snap(0.2)
+        await self.page.mouse.up()
+        await self.snap(1.0)
+
     def save(self, target: Path) -> None:
         listing = self.folder / "frames.txt"
         lines = [f"file '{path}'\nduration {seconds}" for path, seconds in self.frames]
@@ -83,9 +96,28 @@ async def film(browser) -> None:
         await roll.snap(1.8)
         await roll.click(button("Approve", exact=True), 2500, 1.5)
         await roll.click(page.get_by_role("link", name="Library", exact=True), 1500, 2.2)
-        await roll.click(button("Start reading"), 1200, 1.4)
+        await roll.click(button("Start reading"), 1200, 2.0)
+        await roll.click(button("Explained", exact=True), 700, 0.8)
+        await roll.click(button("Explain this paper"), 300, 0.4)
+        for _ in range(110):
+            await page.wait_for_timeout(500)
+            if await button("Write again").count():
+                break
+        await page.wait_for_timeout(600)
+        cursor = "v => document.getElementById('demo-cursor').style.visibility = v"
+        await page.evaluate(cursor, "hidden")
+        await page.evaluate("document.querySelector('.explained .math-block')?.scrollIntoView({ block: 'center' })")
+        await page.wait_for_timeout(300)
+        await page.screenshot(path=ASSETS / "explained.png")
+        await page.evaluate("document.querySelector('.text-view').scrollTo(0, 0)")
+        await page.evaluate(cursor, "visible")
+        for step in range(1, 5):
+            await page.evaluate("y => document.querySelector('.text-view').scrollTo(0, y)", step * 330)
+            await page.wait_for_timeout(200)
+            await roll.snap(0.9)
         await roll.click(button("Focus", exact=True), 700, 1.2)
-        await roll.click(button("Side by side"), 2500, 1.6)
+        await roll.click(button("Side by side"), 2500, 1.2)
+        await roll.drag(page.locator(".splitter-paper"), -170)
         await roll.click(button("Ask assistant"), 600, 0.8)
         question = page.get_by_label("Your question")
         text = "In two sentences: why is exact attention faster here?"

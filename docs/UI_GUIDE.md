@@ -138,7 +138,21 @@ The survey stage has three lists:
 - **Papers**: every paper, most cited in the survey first, with search and topics.
 - **Reports**: the survey, the critic's and reviewer's reports, and the working files. The other stages show this list only.
 
-A paper opens with four views: **Summary** (the agent's note, with formulas), **Paper** (the PDF), **Side by side**, and **Claims** (what the agents took from it; *Open page* jumps to the source). **Mark as read** keeps your progress on the server; **Previous** and **Next** follow the reading order. Paper ids and page numbers in the text are links.
+A paper opens with these views:
+
+| View | What it shows |
+|---|---|
+| **Summary** | The agent's note, laid out for reading: a plain-language explanation first, then the question, how it works, what they found and what to be careful about. Long formulas get their own line. Datasets, baselines and metrics are at the side. |
+| **Explained** | A step-by-step explanation written by the assistant from the full paper: each formula with the meaning of its symbols, a small worked example, and the results in a table. Click **Explain this paper** once; it usually takes under a minute and is saved. **Write again** replaces it. |
+| **Paper** | The PDF. |
+| **Side by side** | The summary or the explanation next to the PDF. |
+| **Claims** | What the agents took from the paper. *Open page* jumps to the source. |
+
+**Mark as read** keeps your progress on the server; **Previous** and **Next** follow the reading order. Paper ids and page numbers in the text are links.
+
+![A paper explained step by step](assets/explained.png)
+
+**Resize any pane** by dragging the divider between the list, the text, the PDF and the assistant. With the keyboard, Tab to a divider and use the arrow keys. Double-click it, or press Home, to go back to the default. Sizes are remembered in your browser. On narrow screens text and PDF are stacked, and the divider moves up and down.
 
 ![Focus mode with a paper and the assistant](assets/focus.png)
 

@@ -1,0 +1,71 @@
+/* Draggable dividers. Every pane size is a share of its parent, with limits. */
+.browser {
+  --list-w: clamp(190px, var(--split-list, 300px), 60%);
+  position: relative;
+}
+.browser.library { --list-w: clamp(210px, var(--split-list, 330px), 60%); }
+.paper-split {
+  --pane: clamp(20%, var(--split-paper, 50%), 80%);
+  position: relative;
+}
+.reading-main { --assistant-w: clamp(280px, var(--split-assistant, 28%), 65%); }
+
+.splitter {
+  position: absolute;
+  z-index: 3;
+  inset-block: 0;
+  width: 11px;
+  margin-inline: -6px;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.splitter-list { left: var(--list-w); }
+.splitter-paper { left: var(--pane); }
+.splitter-assistant { right: var(--assistant-w); }
+
+.splitter::before,
+.splitter::after {
+  position: absolute;
+  content: "";
+  transition: background-color 120ms;
+}
+
+/* The line, and a grip so that it is clear it can be moved. */
+.splitter::before { inset: 0 4px; }
+.splitter::after {
+  inset: calc(50% - 16px) 3px auto;
+  height: 32px;
+  border-radius: 3px;
+  background: var(--border-strong);
+}
+
+.splitter:is(:hover, :active, :focus-visible)::before,
+.splitter:is(:hover, :active, :focus-visible)::after { background: var(--info); }
+.splitter:focus-visible { outline: none; }
+
+.is-resizing { user-select: none; }
+.is-resizing iframe { pointer-events: none; }
+
+/* The list is hidden, or list and reader take turns. */
+.is-listless .splitter-list { display: none; }
+@media (max-width: 1300px) { .is-asking .splitter-list { display: none; } }
+@media (max-width: 860px) {
+  .splitter-list,
+  .splitter-assistant { display: none; }
+}
+
+/* A narrow reader stacks summary and PDF; the divider then moves up and down. */
+@container reader (max-width: 640px) {
+  .paper-split { grid-template: var(--pane) minmax(0, 1fr) / minmax(0, 1fr); }
+  .paper-split .pdf-frame { border-top: 1px solid var(--border); border-left: 0; }
+  .splitter-paper {
+    inset: var(--pane) 0 auto;
+    width: auto;
+    height: 11px;
+    margin: -6px 0;
+    cursor: row-resize;
+  }
+  .splitter-paper::before { inset: 4px 0; }
+  .splitter-paper::after { inset: 3px auto auto calc(50% - 16px); width: 32px; height: 5px; }
+}

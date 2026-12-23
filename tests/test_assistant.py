@@ -84,3 +84,29 @@ def test_failures_are_reported_and_not_saved(client: TestClient, question: str, 
 @pytest.mark.parametrize("item", ["paper:nope", "idea:9", "file:../../secret.md", "file:PROJECT_BRIEF.md", "other:x"])
 def test_unknown_items_are_refused(client: TestClient, item: str) -> None:
     assert client.post("/assistant/demo/ask", json={"item": item, "question": "q"}).status_code == 404
+
+
+def test_explanation_is_written_once_and_kept(client: TestClient, tmp_path: Path) -> None:
+    params = {"item": "paper:2504.07389"}
+    assert client.get("/assistant/demo/explanation", params=params).json() is None
+    answer = client.post("/assistant/demo/explain", json=params)
+    assert [json.loads(line) for line in answer.text.splitlines()][-1] == {"done": True}
+    call = json.loads((tmp_path / "call.json").read_text())
+    assert "In one sentence" in call["system"] and "NOTE-TEXT" in call["system"]
+    saved = client.get("/assistant/demo/explanation", params=params).json()
+    assert saved["text"] == "See p. 9." and saved["model"] == settings.assistant_model
+    # It is not part of the conversation, and clearing that keeps it.
+    assert client.get("/assistant/demo/thread", params=params).json()["messages"] == []
+    client.delete("/assistant/demo/thread", params=params)
+    assert client.get("/assistant/demo/explanation", params=params).json() == saved
+    assert client.post("/assistant/demo/explain", json={"item": "idea:1"}).status_code == 422
+    assert client.post("/assistant/demo/explain", json={"item": "paper:none"}).status_code == 404
+
+
+def test_failed_explanation_keeps_the_old_one(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    item = {"item": "paper:2504.07389"}
+    client.post("/assistant/demo/explain", json=item)
+    saved = client.get("/assistant/demo/explanation", params=item).json()
+    monkeypatch.setenv("DEVIN_ORCH_CLAUDE_CODE_COMMAND", f"{sys.executable} -c 'raise SystemExit(3)'")
+    assert "error" in client.post("/assistant/demo/explain", json=item).text
+    assert client.get("/assistant/demo/explanation", params=item).json() == saved and service._running == 0

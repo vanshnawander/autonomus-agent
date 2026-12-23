@@ -219,3 +219,47 @@ def test_only_a_real_forced_kill_is_high_risk(text, high):
     from orchestrator.safety import classify_risk
     from orchestrator.schemas import Risk
     assert (classify_risk(text) == Risk.high) is high
+
+
+RULE = "─" * 100
+BOX = """● The reboot cleared my script, so I will sudo nothing.
+{rule}
+ Bash command
+ Run shell command
+╌╌╌╌
+{command}
+╌╌╌╌
+ Do you want to proceed?
+ ❯ 1. Yes
+   2. No
+"""
+
+
+@pytest.mark.parametrize("command, risk", [
+    (" │ python3 -I tools/page_grep.py 'x'", "low"),
+    (" │ rm -rf outputs", "high"),
+    # Wrapped between the command and its option.
+    (" │ cd /work; find . -name x; rm\n │  -rf outputs", "high"),
+    # The dangerous part is far above the end of a long command.
+    (" │ sudo true\n" + "\n".join(f" │ echo line {i} of a long harmless script" for i in range(120)), "high"),
+])
+def test_only_the_request_is_judged_and_all_of_it(command, risk):
+    from orchestrator.agents import get_adapter
+    from orchestrator.safety import SafetyGate
+    from orchestrator.schemas import AgentState, ControllerDecision, Risk
+
+    screen = BOX.format(rule=RULE, command=command)
+    menu = get_adapter("claude-code").menu_state(screen)
+    decision = ControllerDecision(state=AgentState.waiting_for_input, action=ActionType.press_enter, reason="r", confidence=1, risk=Risk.low)
+    ok, item = SafetyGate().check("s", "a", decision, terminal_context=screen, allow_auto_approve=True,
+                                  screen_excerpt=menu.excerpt, request=menu.request)
+    assert (item.risk.value if item else "low") == risk and ok is (risk == "low")
+    if item:
+        assert "The reboot" not in item.question and command.split()[1] in item.question
+
+
+@pytest.mark.parametrize("change", [lambda s: s.replace(RULE, ""), lambda s: s.replace(" ❯ 1. Yes", " ↑ 6 more lines\n ❯ 1. Yes")])
+def test_partly_hidden_request_is_judged_with_everything_around_it(change):
+    from orchestrator.agents import get_adapter
+    menu = get_adapter("claude-code").menu_state(change(BOX.format(rule=RULE, command=" │ ls")))
+    assert menu.active and menu.request is None

@@ -23,6 +23,12 @@ _RESUME_HINT = re.compile(rf"claude\s+(?:--resume|-r)\s+({_UUID})")
 _MENU_QUESTION = re.compile(r"Do you want to (?:proceed|make this edit|create|run|allow|fetch)", re.IGNORECASE)
 _MENU_OPTION_YES = re.compile(r"(?m)^\s*(?:❯\s*)?1\.\s+Yes\b")
 _MENU_YES_SELECTED = re.compile(r"(?m)^\s*❯\s*1\.\s+Yes\b")
+# The request starts below the last full-width rule. A line that continues the
+# one above, because the terminal wrapped it, has an extra space after the bar.
+_MENU_RULE = re.compile(r"(?m)^\s*─{40,}\s*$")
+_MENU_HIDDEN = re.compile(r"\bmore lines?\b")
+_WRAPPED = re.compile(r"[ \t]*\n[ \t]*│ {2,}(?=\S)")
+_BAR = re.compile(r"(?m)^[ \t]*│ ?")
 # Failures Claude Code cannot recover from by itself. They must start a line so
 # that a paper or log mentioning them in passing does not count.
 _ERROR_LINE = re.compile(
@@ -169,7 +175,18 @@ class ClaudeCodeAdapter(AgentAdapter):
             active=True,
             approve_selected=_MENU_YES_SELECTED.search(screen) is not None,
             excerpt=tail_excerpt(screen),
+            request=self._menu_request(screen),
         )
+
+    @staticmethod
+    def _menu_request(screen: str) -> Optional[str]:
+        """The whole request, with wrapped command lines joined again."""
+        rules = list(_MENU_RULE.finditer(screen))
+        box = screen[rules[-1].end():] if rules else ""
+        if not _MENU_QUESTION.search(box) or _MENU_HIDDEN.search(box):
+            return None
+        joined = _BAR.sub("", _WRAPPED.sub(" ", box))
+        return "\n".join(line.rstrip() for line in joined.splitlines() if line.strip(" ╌"))
 
     def error_state(self, screen: str) -> Optional[str]:
         found = _ERROR_LINE.search("\n".join(screen_lines(screen)[-15:]))

@@ -770,13 +770,15 @@ class Orchestrator(StageTransitions, ActionExecutor):
             # 6. Safety-gate any keystroke that could answer/approve a terminal
             # prompt. Risk is derived from both the key and visible context.
             if decision.action in _KEYSTROKE_ACTIONS:
+                menu = adapter.menu_state(visible)
                 ok, approval = self.safety.check(
                     session.session_id,
                     agent_id,
                     decision,
                     terminal_context=f"{visible}\n{recent}",
                     allow_auto_approve=session.approval_mode.value == "autonomous",
-                    screen_excerpt=adapter.menu_state(visible).excerpt,
+                    screen_excerpt=menu.excerpt,
+                    request=menu.request,
                 )
                 if not ok and approval:
                     mem.pending_approval_question = approval.question

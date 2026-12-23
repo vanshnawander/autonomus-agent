@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Splitter } from "@/components/Splitter";
 import { Icon } from "@/components/Icon";
 import { Empty, LoadError, SearchField, Spinner } from "@/components/ui";
 import { useAsync } from "@/hooks/useAsync";
@@ -96,6 +97,7 @@ export function FilesBrowser({ run, selected, onSelect }: { run: string; selecte
         {matching.length === 0 && <p className="browser-note">No files match.</p>}
         {matching.length > LIMIT && <p className="browser-note">Showing {LIMIT} of {matching.length}. Filter to find the rest.</p>}
       </nav>
+      <Splitter name="list" label="Resize the list" />
       {current ? (
         <FilePreview key={current.path} run={run} file={current} onBack={() => onSelect(null)} />
       ) : (
