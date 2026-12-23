@@ -4,6 +4,8 @@ What changed in each version. New work is listed under *Unreleased* until its ve
 
 ## Unreleased
 
+- The fans of an MSI laptop run at full speed while a run uses its GPU, and return to automatic a minute after. Needs `scripts/setup_fan_control.sh` once; the switch is under **Settings > This machine**.
+
 ## 0.1.0 - 2026-12-23
 
 The first numbered version.

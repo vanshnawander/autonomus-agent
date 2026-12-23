@@ -155,6 +155,13 @@ class Settings:
         in ("1", "true", "yes")
     )
 
+    # --- This machine ---
+    # Full fan speed while a run computes on the local GPU (see cooling.py).
+    gpu_fan_boost: bool = field(
+        default_factory=lambda: _env("DEVIN_ORCH_GPU_FAN_BOOST", "true").lower()
+        in ("1", "true", "yes")
+    )
+
     # --- Reports ---
     # Refuse a stage marker until the stage's LaTeX report builds.
     require_latex_reports: bool = field(

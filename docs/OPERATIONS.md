@@ -80,6 +80,21 @@ Both modes require a human for high-risk actions. Session configuration cannot b
 
 Normal paper retrieval and project-local commands may proceed in autonomous mode when classified below high risk. The controller waits while work progresses.
 
+## Laptop Fans
+
+On an MSI laptop the server can run the fans at full speed (Cooler Boost) while a run uses the local GPU, and hand them back to the laptop a minute after the last GPU process ends. Set it up once:
+
+~~~bash
+sudo scripts/setup_fan_control.sh          # installs a driver, then asks you to reboot
+scripts/setup_fan_control.sh --check       # after the reboot
+~~~
+
+The script installs the open-source [msi-ec](https://github.com/BeardOverflow/msi-ec) driver at a fixed version and lets your user write the fan switch, nothing else. The driver refuses to load on firmware it doesn't know. With Secure Boot on, the script asks for a password that you type once in the blue screen of the next start.
+
+- Turn it off under **Settings > This machine**, or undo everything with `sudo scripts/setup_fan_control.sh --remove`.
+- Only programs started from a run folder count, not games or your other work.
+- If you turn the fans on or off yourself, the server leaves your choice alone.
+
 ## Evidence And Search
 
 Use `python orchestrator/searxng.py '<query>' --url "$SEARXNG_URL" --output outputs/literature/search_log.jsonl` for discovery and retain raw queries and decisions. Direct retrieval of a primary source discovered there is allowed when its URL and retrieval command are logged. Search snippets are not evidence.

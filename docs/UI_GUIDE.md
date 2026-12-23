@@ -184,7 +184,7 @@ Searches papers, code and the web through the local SearXNG, the same source the
 
 ### Compute
 
-CPU, memory, disk and GPU use of this machine, and the remote servers agents may use with their limits and allowed commands. Remote servers are defined in `servers.json`; passwords never reach the browser.
+CPU, memory, disk and GPU use of this machine, and the remote servers agents may use with their limits and allowed commands. Remote servers are defined in `servers.json`; passwords never reach the browser. On MSI laptops it also shows the fans; they can run at full speed whenever a run uses the GPU, see [Operations](OPERATIONS.md#laptop-fans).
 
 ### Usage
 

@@ -494,6 +494,7 @@ export interface SystemInfo {
   memory: { total: number; used: number };
   disk: { total: number; used: number; free: number };
   gpus: { index: number; name: string; utilization: number; memory_used: number; memory_total: number }[];
+  fan?: { available: boolean; enabled: boolean; boosted: boolean; automatic: boolean; rpm: number[] } | null;
 }
 
 /** One agent of any project, as listed by GET /agents. */

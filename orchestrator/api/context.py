@@ -12,6 +12,7 @@ from fastapi import HTTPException
 from ..agents import get_adapter
 from ..config import settings
 from ..control_loop import Orchestrator
+from ..cooling import FanControl
 from ..pty_manager import PTYManager
 from ..recorder import Recorder
 from ..safety import SafetyGate
@@ -28,6 +29,7 @@ class ApiContext:
     sessions: SessionStore
     safety: SafetyGate
     orch: Orchestrator
+    fan: Optional[FanControl] = None
 
     def session_or_404(self, sid: str):
         s = self.sessions.get(sid)

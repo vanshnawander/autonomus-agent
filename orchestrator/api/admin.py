@@ -201,6 +201,7 @@ def build_router(ctx: ApiContext) -> APIRouter:
         return {
             "hostname": socket.gethostname(), "cpu_count": os.cpu_count() or 0, "load_1m": os.getloadavg()[0],
             "memory": _memory(), "disk": {"total": disk.total, "used": disk.used, "free": disk.free}, "gpus": _gpus(),
+            "fan": ctx.fan.status() if ctx.fan else None,
         }
 
     # ---------------------------------------------------------------- workforce

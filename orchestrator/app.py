@@ -17,6 +17,7 @@ from fastapi.staticfiles import StaticFiles
 from .api import ApiContext, build_routers
 from .config import settings
 from .control_loop import Orchestrator
+from .cooling import FanControl
 from .pty_manager import PTYManager
 from .recorder import Recorder
 from .safety import SafetyGate
@@ -78,12 +79,15 @@ def build_app() -> FastAPI:
     sessions = SessionStore(recorder=recorder)
     safety = SafetyGate(allow_auto_approve=settings.allow_auto_approve)
     orch = Orchestrator(pty_manager, sessions, safety, recorder=recorder)
-    ctx = ApiContext(recorder=recorder, pty=pty_manager, sessions=sessions, safety=safety, orch=orch)
+    fan = FanControl()
+    ctx = ApiContext(recorder=recorder, pty=pty_manager, sessions=sessions, safety=safety, orch=orch, fan=fan)
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
+        fan.start()
         yield
         orch.shutdown()
+        fan.stop()
 
     app = FastAPI(title="CLI Agent Research Orchestrator", version=__version__, lifespan=lifespan)
     _guard_origin(app)
