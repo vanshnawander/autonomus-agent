@@ -340,3 +340,14 @@ def test_a_long_wait_keeps_reading_the_terminal_and_ends_when_the_screen_changes
     loop.join(timeout=10)
     assert not loop.is_alive()
     assert asked_at[0] == 1 and asked_at[1] >= 50
+
+
+def test_controller_knows_the_projects_own_helpers():
+    from pathlib import Path
+
+    import orchestrator
+
+    folder = Path(orchestrator.__file__).parent
+    prompt = (folder / "prompts" / "controller.md").read_text()
+    for helper in ("searxng.py", "build_report.py", "audit_commands.py"):
+        assert f"orchestrator/{helper}" in prompt and (folder / helper).is_file()

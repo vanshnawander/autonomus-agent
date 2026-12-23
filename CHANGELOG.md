@@ -8,6 +8,7 @@ What changed in each version. New work is listed under *Unreleased* until its ve
 - Critics have a command that lists the risky commands agents ran, so their audit no longer waits for an approval.
 - Agents are told to write prose with their file tool, because text that only mentions a dangerous command inside a shell command stops the run for an approval.
 - Fixed: while the controller waited, up to five minutes, nobody read the agent's terminal. Agents that woke up meanwhile were blocked and finished stages were noticed late.
+- The controller knows the project's own helper scripts and no longer rejects the critics' audit command.
 
 ## 0.1.0 - 2026-12-23
 
