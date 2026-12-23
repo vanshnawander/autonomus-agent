@@ -28,6 +28,15 @@ _PUBLISHES = re.compile(
 )
 
 
+_KINDS = {
+    "publish or upload": re.compile(
+        r"\bgit\s+push\b|\bhf\s+upload|huggingface-cli\s+upload|upload_(?:file|folder)|push_to_hub|"
+        r"\bcurl\b[^|\n]*(?:-X\s*POST|--data|\s-F\s)", re.IGNORECASE),
+    "delete": re.compile(r"\brm\s+-|\s-delete\b|\brmtree\b", re.IGNORECASE),
+    "remote": re.compile(r"\b(?:ssh|scp|sftp|rsync|sbatch)\s", re.IGNORECASE),
+}
+
+
 def tool_calls(node: Any) -> Iterator[tuple[str, dict]]:
     if isinstance(node, dict):
         if node.get("type") == "tool_use" and isinstance(node.get("input"), dict):
@@ -77,10 +86,13 @@ def audit(run: Path, agent: str = "*") -> str:
             used[name] += 1
             command = arguments.get("command")
             if isinstance(command, str) and (classify_risk(command) == Risk.high or _PUBLISHES.search(command)):
-                flagged.append(" ".join(command.split())[:400])
+                flagged.append(" ".join(command.split()))
         lines.append(f"\n## {path.parent.name}/{path.name}")
         lines.append("tools: " + (", ".join(f"{name} {count}" for name, count in used.most_common()) or "none"))
-        lines += [f"- {command}" for command in dict.fromkeys(flagged)] or ["no risky command"]
+        # Counted here so that nobody has to filter this output for such words.
+        lines.append("mentions: " + ", ".join(
+            f"{kind} {sum(bool(pattern.search(command)) for command in flagged)}" for kind, pattern in _KINDS.items()))
+        lines += [f"- {command[:400]}" for command in dict.fromkeys(flagged)] or ["no risky command"]
     return "\n".join(lines)
 
 

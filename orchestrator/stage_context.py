@@ -77,7 +77,8 @@ def build_stage_context(
             f"Read-only process-audit exception: inspect {audit_dir} to evaluate the prior stage's "
             "terminal actions and controller decisions. Do not modify anything there. To see which risky commands "
             f"ran, use `{settings.python_executable} {_REPO / 'orchestrator' / 'audit_commands.py'} {audit_dir} [agent]`; "
-            "do not search for such words in a shell command of your own, the safety gate would stop it."
+            "it is short and counts uploads, deletions and remote commands itself, so run it alone, without a pipe or filter. "
+            "Do not write such words in a shell command of your own, the safety gate would stop it."
         )
     if role.key == "experiment-executor" and settings.server_inventory_file.is_file():
         parts.append(_server_broker())
