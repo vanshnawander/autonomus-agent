@@ -1,0 +1,132 @@
+/* Agent terminal, controls and recorded history. */
+.console-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 12px 9px 16px;
+}
+
+.console-title,
+.console-controls,
+.console-input {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+}
+
+.console-title strong {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.console-input {
+  padding: 9px 12px;
+}
+
+.console-input input {
+  flex: 1 1 240px;
+  width: auto;
+}
+
+.term {
+  overflow: hidden;
+  background: var(--term-bg);
+  color: var(--term-text);
+}
+
+.stack > .term {
+  border-radius: var(--radius);
+}
+
+.term-bar {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 14px;
+  border-bottom: 1px solid #262c36;
+  color: #a4adbb;
+  font-size: 12px;
+}
+
+.term-bar .chip-dot {
+  background: #63cc85;
+}
+
+.term-screen {
+  height: clamp(260px, 56dvh, 720px);
+  padding: 12px 14px;
+  overflow: auto;
+  font-size: 12.5px;
+  line-height: 1.45;
+  white-space: pre;
+  overflow-wrap: normal;
+  tab-size: 4;
+}
+
+.term-screen:focus-visible {
+  outline: 2px solid #93aaff;
+  outline-offset: -2px;
+}
+
+.term-screen.is-empty {
+  height: 110px;
+  color: #a4adbb;
+  white-space: pre-wrap;
+}
+
+.decision {
+  min-width: 0;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.decision p,
+.decision summary {
+  color: var(--text-dim);
+}
+
+.decision-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+
+.decision-line strong {
+  font-weight: 600;
+}
+
+.log-list {
+  padding: 0 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.log-list li {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  gap: 10px;
+  padding: 9px 0;
+}
+
+.log-list li + li {
+  border-top: 1px solid var(--border);
+}
+
+.log-time {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.replay-slider {
+  display: flex;
+  flex: 1 1 160px;
+}
+
+.replay-slider input {
+  width: 100%;
+}

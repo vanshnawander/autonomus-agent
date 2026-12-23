@@ -1,175 +1,54 @@
-import { useMemo, useState } from "react";
-import {
-  HashRouter,
-  Link,
-  Navigate,
-  Route,
-  Routes,
-  useLocation,
-  useNavigate,
-  useParams,
-} from "react-router-dom";
-import { NewRunWizard } from "@/components/NewRunWizard";
-import { SessionList } from "@/components/SessionList";
-import { Icon } from "@/components/ui";
-import { AgentDetailPage } from "@/pages/AgentDetailPage";
-import { HomePage } from "@/pages/HomePage";
-import { SessionOverviewPage } from "@/pages/SessionOverviewPage";
-import { useAllSessions, useHealth, usePendingApprovals } from "@/hooks/useOrchestrator";
-import { runStatusOf, summarizeControllerError } from "@/lib/format";
-import { AppContext } from "@/lib/appContext";
+import { HashRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { AppShell } from "@/app/AppShell";
+import { ConfirmProvider } from "@/components/ConfirmProvider";
+import { AgentPage } from "@/features/agents/AgentPage";
+import { AgentsPage } from "@/features/agents/AgentsPage";
+import { ApprovalsPage } from "@/features/approvals/ApprovalsPage";
+import { ComputePage } from "@/features/compute/ComputePage";
+import { DashboardPage } from "@/features/dashboard/DashboardPage";
+import { LibraryPage } from "@/features/library/LibraryPage";
+import { ProjectPage } from "@/features/projects/ProjectPage";
+import { ProjectsPage } from "@/features/projects/ProjectsPage";
+import { PromptsPage } from "@/features/prompts/PromptsPage";
+import { ReportsPage } from "@/features/reports/ReportsPage";
+import { SearchPage } from "@/features/search/SearchPage";
+import { ServicesPage } from "@/features/services/ServicesPage";
+import { SettingsPage } from "@/features/settings/SettingsPage";
+import { SetupPage } from "@/features/setup/SetupPage";
+import { UsagePage } from "@/features/usage/UsagePage";
 
-function RedirectToSession() {
-  const { sid } = useParams<{ sid: string }>();
-  return <Navigate to={sid ? `/sessions/${sid}` : "/"} replace />;
-}
-
-function Shell() {
-  const { health, online } = useHealth();
-  const { sessions, error: sessionsError } = useAllSessions();
-  const { approvals } = usePendingApprovals(sessions);
-  const [wizard, setWizard] = useState<{ open: boolean; presetId?: string }>({ open: false });
-  const [sidebarOpen, setSidebarOpen] = useState(false);
-  const navigate = useNavigate();
-  const location = useLocation();
-
-  const currentSid = location.pathname.match(/^\/sessions\/([^/]+)/)?.[1] ?? null;
-  // Home already lists every run, so the sidebar only appears inside a run.
-  const showSidebar = currentSid !== null;
-  const approvalSessions = useMemo(() => new Set(approvals.map((a) => a.session_id)), [approvals]);
-  const needsYou = sessions.filter((s) => runStatusOf(s, approvalSessions) === "needs_attention");
-  const controllerError = health?.controller_error;
-
-  const selectSession = (sid: string) => {
-    setSidebarOpen(false);
-    navigate(`/sessions/${sid}`);
-  };
-
-  const openWizard = (presetId?: string) => setWizard({ open: true, presetId });
-
-  const appData = { health, online, sessions, sessionsError, approvals, approvalSessions, openWizard };
-
-  return (
-    <AppContext.Provider value={appData}>
-      <div className={`app-shell ${showSidebar ? "" : "no-sidebar"}`}>
-        <header className="app-header">
-          {showSidebar && (
-            <button
-              onClick={() => setSidebarOpen((open) => !open)}
-              className="btn btn-ghost btn-icon menu-button"
-              aria-label="Show runs"
-              aria-expanded={sidebarOpen}
-            >
-              <Icon name="menu" />
-            </button>
-          )}
-          <Link to="/" className="brand">
-            <span className="brand-mark" aria-hidden="true">
-              <Icon name="flag" />
-            </span>
-            <span className="brand-name">Research Control</span>
-          </Link>
-          <div className="header-spacer" />
-          <span
-            className={`api-pill ${online ? (controllerError ? "tone-warn" : "tone-ok") : "tone-bad"}`}
-            title={
-              online
-                ? controllerError
-                  ? `Controller error: ${controllerError}`
-                  : `Controller model: ${health?.llm_model ?? "unknown"}`
-                : "Cannot reach the orchestrator API"
-            }
-            role="status"
-          >
-            <span className="chip-dot" aria-hidden="true" />
-            {online ? (controllerError ? "Controller error" : "API online") : "API offline"}
-          </span>
-          {needsYou.length > 0 && (
-            <button
-              className="btn btn-warn needs-you-button"
-              onClick={() => navigate(`/sessions/${needsYou[0].session_id}`)}
-              title={`Runs waiting on you: ${needsYou.map((s) => s.session_id).join(", ")}`}
-            >
-              <span className="pulse-dot" aria-hidden="true" />
-              Needs you ({needsYou.length})
-            </button>
-          )}
-          {location.pathname !== "/" && (
-            <button onClick={() => openWizard()} className="btn btn-primary new-run-button">
-              <Icon name="plus" />
-              <span>New run</span>
-            </button>
-          )}
-        </header>
-
-        {showSidebar && (
-        <aside className={`app-sidebar ${sidebarOpen ? "is-open" : ""}`} aria-label="Runs">
-          <div className="sidebar-head">
-            <h2>Runs</h2>
-            <span className="sidebar-count">{sessions.length}</span>
-            <button
-              onClick={() => setSidebarOpen(false)}
-              className="btn btn-ghost btn-icon sidebar-close"
-              aria-label="Close runs list"
-            >
-              <Icon name="close" />
-            </button>
-          </div>
-          <div className="sidebar-scroll">
-            <SessionList
-              sessions={sessions}
-              currentSid={currentSid}
-              onSelect={selectSession}
-              approvalSessions={approvalSessions}
-            />
-          </div>
-          {online && controllerError && (
-            <div className="sidebar-foot tone-warn">
-              <strong>Controller error</strong>
-              <span>{summarizeControllerError(controllerError)}</span>
-            </div>
-          )}
-          {!online && (
-            <div className="sidebar-foot tone-bad">
-              <strong>API offline</strong>
-              <span>Start the orchestrator:</span>
-              <code>python -m uvicorn orchestrator.app:app --port 8765</code>
-            </div>
-          )}
-        </aside>
-        )}
-
-        {showSidebar && sidebarOpen && (
-          <button className="sidebar-scrim" onClick={() => setSidebarOpen(false)} aria-label="Close runs list" />
-        )}
-
-        <main className="app-main" id="main">
-          <Routes>
-            <Route path="/" element={<HomePage />} />
-            <Route path="/sessions/:sid" element={<SessionOverviewPage />} />
-            <Route path="/sessions/:sid/agents/:aid" element={<AgentDetailPage />} />
-            <Route path="/sessions/:sid/reviewer" element={<RedirectToSession />} />
-            <Route path="/sessions/:sid/quality" element={<RedirectToSession />} />
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
-        </main>
-
-        {wizard.open && (
-          <NewRunWizard
-            initialPresetId={wizard.presetId}
-            onClose={() => setWizard({ open: false })}
-            onCreated={(sid) => navigate(`/sessions/${sid}`)}
-          />
-        )}
-      </div>
-    </AppContext.Provider>
-  );
+/** Links saved before projects were renamed used /sessions/…. */
+function RedirectOldLink() {
+  const { pathname, search } = useLocation();
+  return <Navigate to={pathname.replace(/^\/sessions/, "/projects") + search} replace />;
 }
 
 export default function App() {
   return (
     <HashRouter>
-      <Shell />
+      <ConfirmProvider>
+        <Routes>
+          <Route element={<AppShell />}>
+            <Route index element={<DashboardPage />} />
+            <Route path="projects" element={<ProjectsPage />} />
+            <Route path="projects/:sid" element={<ProjectPage />} />
+            <Route path="projects/:sid/agents/:aid" element={<AgentPage />} />
+            <Route path="approvals" element={<ApprovalsPage />} />
+            <Route path="agents" element={<AgentsPage />} />
+            <Route path="library" element={<LibraryPage />} />
+            <Route path="reports" element={<ReportsPage />} />
+            <Route path="search" element={<SearchPage />} />
+            <Route path="compute" element={<ComputePage />} />
+            <Route path="usage" element={<UsagePage />} />
+            <Route path="prompts" element={<PromptsPage />} />
+            <Route path="services" element={<ServicesPage />} />
+            <Route path="settings" element={<SettingsPage />} />
+            <Route path="setup" element={<SetupPage />} />
+            <Route path="sessions/*" element={<RedirectOldLink />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Route>
+        </Routes>
+      </ConfirmProvider>
     </HashRouter>
   );
 }

@@ -1,0 +1,76 @@
+/* Approvals and agent questions. */
+.request-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.request {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 16px 14px;
+  border: 1px solid color-mix(in srgb, var(--warn) 50%, transparent);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.request-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+
+.request-head > :first-child {
+  flex: 1 1 240px;
+  overflow-wrap: anywhere;
+}
+
+.request-question {
+  max-width: 85ch;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.request-excerpt figcaption {
+  margin-bottom: 4px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.request-excerpt pre {
+  max-height: 180px;
+  padding: 10px 12px;
+  overflow: auto;
+  border-radius: var(--radius-sm);
+  background: var(--term-bg);
+  color: var(--term-text);
+}
+
+.request-proposal {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.request-proposal pre {
+  max-height: 220px;
+  overflow: auto;
+}
+
+.request-answer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+@media (max-width: 760px) {
+  .request-answer .grow { flex-basis: 100%; }
+}

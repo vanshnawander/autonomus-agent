@@ -15,14 +15,12 @@ export default defineConfig({
     port: 5173,
     // Proxy API + SSE calls to the FastAPI orchestrator in dev so the browser
     // can hit the Vite dev server without CORS issues.
-    proxy: {
-      '/sessions': 'http://127.0.0.1:8765',
-      '/logs': 'http://127.0.0.1:8765',
-      '/health': 'http://127.0.0.1:8765',
-      '/events': 'http://127.0.0.1:8765',
-      '/preflight': 'http://127.0.0.1:8765',
-      '/agent-clis': 'http://127.0.0.1:8765',
-    },
+    proxy: Object.fromEntries(
+      [
+        '/sessions', '/logs', '/reports', '/health', '/events', '/preflight', '/agent-clis',
+        '/settings', '/prompts', '/services', '/search', '/servers', '/system', '/agents', '/usage', '/library', '/assistant',
+      ].map((route) => [route, 'http://127.0.0.1:8765']),
+    ),
   },
   build: {
     outDir: 'dist',

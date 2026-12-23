@@ -1,0 +1,170 @@
+/* Reading library: ideas with ordered papers next to a reader. */
+.browser.library {
+  grid-template-columns: minmax(250px, 340px) minmax(0, 1fr);
+}
+
+.notice + .browser.library { margin-top: 12px; }
+
+.library-mode { padding-bottom: 8px; }
+.library-mode .segmented { width: 100%; }
+.library-mode .segmented button { flex: 1; }
+
+.library-filters {
+  display: grid;
+  gap: 6px;
+}
+
+.library-reader {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.library-reader > .reader { flex: 1; }
+.library-reader > .inline-error { padding: 6px 16px; }
+
+.idea-entry + .idea-entry { margin-top: 4px; }
+.idea-entry > section { margin: 6px 0 10px 8px; }
+
+.browser-item.paper-item {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  gap: 0 4px;
+}
+
+.paper-mark {
+  grid-row: span 2;
+  font-variant-numeric: tabular-nums;
+}
+
+.paper-mark .icon { color: var(--ok); }
+.paper-item .paper-by { grid-column: 2; }
+
+.link-button {
+  display: inline;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--info);
+  font: inherit;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.reading-plan {
+  max-width: 78ch;
+  padding-bottom: 22px;
+  border-bottom: 1px solid var(--border);
+}
+
+.reading-plan h3,
+.idea-heading {
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.idea-heading { margin: 22px 0 10px; }
+
+.reading-plan h4 {
+  margin: 16px 0 6px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.reading-plan ol {
+  padding-left: 26px;
+  list-style: decimal;
+}
+
+.reading-plan li + li { margin-top: 12px; }
+.reading-plan li .link-button { font-weight: 500; vertical-align: top; }
+.reading-plan li p { color: var(--text-dim); }
+
+.reading-meta {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.reading-done {
+  margin-left: 8px;
+  color: var(--ok);
+  font-size: 12px;
+}
+
+.reader-title .paper-why {
+  margin-top: 2px;
+  color: var(--text-dim);
+}
+
+.paper-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.paper-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-left: auto;
+  font-size: 12px;
+}
+
+.paper-split {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  min-height: 0;
+}
+
+.paper-split .pdf-frame {
+  height: 100%;
+  border-left: 1px solid var(--border);
+}
+
+.claims {
+  display: grid;
+  gap: 18px;
+  max-width: 78ch;
+}
+
+.claims blockquote {
+  margin: 6px 0;
+  padding-left: 14px;
+  border-left: 2px solid var(--border-strong);
+  color: var(--text-dim);
+}
+
+.claim-source {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin-top: 6px;
+  font-size: 12px;
+}
+
+.math-block {
+  display: block;
+  padding: 4px 0;
+  overflow: auto hidden;
+}
+
+@media (max-width: 1100px) {
+  .paper-split { grid-template: repeat(2, minmax(0, 1fr)) / minmax(0, 1fr); }
+  .paper-split .pdf-frame { border-top: 1px solid var(--border); border-left: 0; }
+}
+
+@media (max-width: 860px) {
+  .browser.library { grid-template-columns: minmax(0, 1fr); }
+  .browser.library:not(.has-selection) .library-reader,
+  .browser.library.has-selection .browser-list { display: none; }
+  .paper-links { margin-left: 0; }
+}

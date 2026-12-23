@@ -1,0 +1,170 @@
+.table-wrap {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.table th {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.table td {
+  padding: 8px 12px;
+  border-top: 1px solid var(--border);
+  vertical-align: middle;
+}
+
+.table tbody tr:first-child td {
+  border-top: 0;
+}
+
+.table th:first-child,
+.table td:first-child {
+  padding-left: 16px;
+}
+
+.table tbody tr:hover {
+  background: var(--surface-2);
+}
+
+.table tr.is-waiting {
+  background: color-mix(in srgb, var(--warn) 7%, transparent);
+}
+
+.table time {
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.table-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+}
+
+.table-sort .icon {
+  width: 11px;
+  opacity: 0;
+  rotate: -90deg;
+}
+
+.table-sort:hover .icon {
+  opacity: 0.5;
+}
+
+.table-sort.is-active {
+  color: var(--text);
+}
+
+.table-sort.is-active .icon {
+  opacity: 1;
+}
+
+.table-sort.is-desc .icon {
+  rotate: 90deg;
+}
+
+.cell-title {
+  color: var(--text);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.cell-sub {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.cell-main .cell-sub {
+  display: -webkit-box;
+  max-width: 60ch;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+}
+
+.cell-project {
+  max-width: 240px;
+  overflow-wrap: anywhere;
+}
+
+.cell-progress {
+  width: 170px;
+}
+
+.cell-number {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.table td.cell-actions {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.cell-actions .btn {
+  margin-left: 4px;
+}
+
+@media (max-width: 1100px) {
+  .hide-medium { display: none; }
+}
+
+/* Rows become labelled cards on phones. */
+@media (max-width: 760px) {
+  .table thead {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+
+  .table,
+  .table tbody {
+    display: block;
+  }
+
+  .table tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 14px;
+    padding: 11px 14px;
+    border-top: 1px solid var(--border);
+  }
+
+  .table tbody tr:first-child {
+    border-top: 0;
+  }
+
+  .table td,
+  .table td:first-child {
+    width: auto;
+    max-width: 100%;
+    padding: 0;
+    border: 0;
+  }
+
+  .table td.hide-medium { display: none; }
+  .table .cell-main { flex: 1 0 100%; }
+  .table .cell-main .cell-sub { -webkit-line-clamp: 2; }
+  .table td.cell-number::before {
+    content: attr(data-label) " ";
+    color: var(--muted);
+  }
+
+  .table td.cell-actions { margin-left: auto; }
+}

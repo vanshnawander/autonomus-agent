@@ -24,26 +24,7 @@ export interface PipelineGroup {
   state: StepState;
 }
 
-const WORK_STAGES = ["literature-survey", "methodology", "experiment-executor", "paper-writer"];
-
-/** Fallback when an older server doesn't report the pipeline. */
-export function inferPipeline(agents: Record<string, AgentStateResponse>): string[] {
-  const roles = new Set(
-    Object.values(agents)
-      .filter((agent) => agent.kind !== "auxiliary")
-      .map((agent) => agent.role),
-  );
-  const pipeline: string[] = [];
-  for (const stage of WORK_STAGES) {
-    if (!roles.has(stage)) continue;
-    pipeline.push(stage);
-    if (roles.has("critic")) pipeline.push("critic");
-    if (roles.has("reviewer")) pipeline.push("reviewer");
-  }
-  return pipeline.length ? pipeline : Array.from(roles);
-}
-
-export function isRejectReason(reason?: string | null): boolean {
+function isRejectReason(reason?: string | null): boolean {
   if (!reason) return false;
   if (/^\s*approv/i.test(reason)) return false;
   return /^\s*reject/i.test(reason) || /\bREJECT(ED)?\b/.test(reason) || /\brejected\b/i.test(reason);
@@ -57,7 +38,7 @@ interface RejectionStats {
   lastReason: Record<string, string>;
 }
 
-export function rejectionStats(
+function rejectionStats(
   agents: Record<string, AgentStateResponse>,
   handoffs: HandoffRecord[],
   events: Event[],
@@ -93,16 +74,15 @@ export function rejectionStats(
 }
 
 export function buildPipeline(opts: {
-  pipeline?: string[];
-  stageIndex?: number;
-  done?: boolean;
+  pipeline: string[];
+  stageIndex: number;
+  done: boolean;
   agents: Record<string, AgentStateResponse>;
   handoffs: HandoffRecord[];
   events: Event[];
 }): PipelineGroup[] {
-  const { agents, handoffs, events } = opts;
-  const pipeline = opts.pipeline?.length ? opts.pipeline : inferPipeline(agents);
-  const stageIndex = opts.done ? pipeline.length : (opts.stageIndex ?? 0);
+  const { pipeline, agents, handoffs, events } = opts;
+  const stageIndex = opts.done ? pipeline.length : opts.stageIndex;
   const stats = rejectionStats(agents, handoffs, events);
 
   const agentForRole: Record<string, AgentStateResponse> = {};

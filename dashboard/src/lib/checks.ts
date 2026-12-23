@@ -12,10 +12,6 @@ const CHECKS: Record<string, CheckMeta> = {
     label: "Controller LLM",
     hint: "Add OPENROUTER_API_KEY to .env and restart the orchestrator.",
   },
-  devin: {
-    label: "Devin CLI",
-    hint: "Install the Devin CLI so the `devin` command is on PATH.",
-  },
   python: {
     label: "Python interpreter",
     hint: "Point DEVIN_ORCH_PYTHON at the research-agents environment's python.",
@@ -34,7 +30,11 @@ const CHECKS: Record<string, CheckMeta> = {
   },
   searxng: {
     label: "Local web search (SearXNG)",
-    hint: "Start SearXNG at SEARXNG_URL (default http://127.0.0.1:8080).",
+    hint: "Start SearXNG at SEARXNG_URL (default http://127.0.0.1:8080), or restart it from Services.",
+  },
+  latex: {
+    label: "LaTeX compiler",
+    hint: "Install pdflatex (on Ubuntu: texlive-latex-extra) so reports can be built as PDFs.",
   },
   server_inventory: {
     label: "Remote experiment servers",
@@ -78,3 +78,7 @@ export function checkRows(preflight: PreflightResponse | null | undefined, defau
   });
 }
 
+/** Checks that block a project: everything that failed and isn't optional. */
+export function requiredFailures(rows: CheckRow[]): CheckRow[] {
+  return rows.filter((row) => !row.ok && !row.optional);
+}
