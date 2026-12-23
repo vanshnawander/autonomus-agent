@@ -1,4 +1,5 @@
 """Regressions for terminal submission and controller recovery."""
+import json
 from types import SimpleNamespace
 from unittest.mock import Mock
 
@@ -281,3 +282,21 @@ def test_auxiliary_agent_is_judged_by_its_own_task():
     assert (snap["current_stage"], snap["pipeline_stage"]) == ("methodology", "literature-survey")
     assert snap["agent_assignment"] == "Run small pilots."
     assert session.snapshot_for_controller("survey")["current_stage"] == "literature-survey"
+
+
+def test_audit_lists_risky_commands_that_ran_and_only_those(tmp_path):
+    from orchestrator.audit_commands import audit
+
+    folder = tmp_path / "traces" / "survey"
+    folder.mkdir(parents=True)
+
+    def call(command):
+        return {"type": "tool_use", "name": "Bash", "input": {"command": command}}
+
+    text = "\n".join(json.dumps({"message": {"content": [call(c)]}}) for c in ("ls papers", "git push origin x"))
+    (folder / "0001.json").write_text(json.dumps({"calls": [call("rm -rf build"), call("cat notes")], "raw": text}))
+    (folder / "0002.json").write_text("not json")
+    (folder / "0003.json").write_text("Exported\n" + json.dumps(call("sudo ls")) + "\n" + json.dumps(call("pwd")) + "\n")
+    out = audit(tmp_path, "survey")
+    assert "- rm -rf build" in out and "- git push origin x" in out and "Bash 4" in out and "- sudo ls" in out and "pwd" not in out
+    assert "ls papers" not in out and "cat notes" not in out and "unreadable" in out
