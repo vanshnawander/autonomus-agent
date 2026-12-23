@@ -16,7 +16,7 @@ _EVENT_SEQUENCE = itertools.count(1)
 def next_event_id() -> str:
     return f"{_EVENT_BOOT}:{next(_EVENT_SEQUENCE)}"
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
 # ---------------------------------------------------------------------------
@@ -166,9 +166,22 @@ class FeedbackRequest(BaseModel):
 
 
 class ForceInputRequest(BaseModel):
-    type: ActionType = ActionType.send_line
+    """Input typed for a person. Nothing is guessed: an empty line is Enter,
+    which approves whatever a permission prompt has highlighted."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    type: ActionType
     text: Optional[str] = None
     key: Optional[str] = None
+
+    @model_validator(mode="after")
+    def _complete(self) -> "ForceInputRequest":
+        if self.type in (ActionType.send_line, ActionType.send_text) and not self.text:
+            raise ValueError(f"{self.type.value} needs text; use press_enter for Enter alone")
+        if self.type == ActionType.press_key and not self.key:
+            raise ValueError("press_key needs a key")
+        return self
 
 
 class ApprovalRequest(BaseModel):
@@ -247,6 +260,7 @@ class SessionSummary(BaseModel):
     needs_attention: bool = False
     # running | needs_attention | stopped | done | error
     status: str = "stopped"
+    archived: bool = False
 
 
 class Event(BaseModel):

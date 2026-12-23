@@ -1,0 +1,106 @@
+% researchreport.sty -- house style for every stage report.
+% Compiles with pdfLaTeX from a standard TeX Live install.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{researchreport}[2026/12/23 Research stage report]
+
+\RequirePackage[T1]{fontenc}
+\RequirePackage[utf8]{inputenc}
+\RequirePackage{lmodern}
+\RequirePackage{tgpagella}
+\RequirePackage[scale=0.92]{tgheros}
+\RequirePackage{textcomp,amsmath,amssymb,mathtools,bm}
+\RequirePackage[a4paper,margin=26mm,headheight=14pt]{geometry}
+\RequirePackage{microtype}
+\RequirePackage[table]{xcolor}
+\RequirePackage{graphicx,booktabs,array,tabularx,longtable,multirow,adjustbox}
+\RequirePackage{enumitem,titlesec,fancyhdr,caption,subcaption}
+\RequirePackage[most]{tcolorbox}
+\RequirePackage{pgfplots}
+\pgfplotsset{compat=1.17}
+\usetikzlibrary{arrows.meta,positioning,calc,fit}
+\RequirePackage[round,sort&compress]{natbib}
+\RequirePackage[hyphens]{url}
+\RequirePackage{newunicodechar}
+
+\definecolor{rrink}{HTML}{1B2430}
+\definecolor{rrblue}{HTML}{1F4E8C}
+\definecolor{rrgreen}{HTML}{1E6B45}
+\definecolor{rramber}{HTML}{8A5200}
+\definecolor{rrred}{HTML}{A12A25}
+\definecolor{rrviolet}{HTML}{5B3E96}
+\definecolor{rrgrey}{HTML}{5D6673}
+
+\RequirePackage[colorlinks,allcolors=rrblue,bookmarksnumbered]{hyperref}
+\RequirePackage[nameinlink,noabbrev]{cleveref}
+
+% Characters that show up in agent-written text.
+\newcommand{\rr@uni}[2]{\newunicodechar{#1}{\ensuremath{#2}}}
+\rr@uni{α}{\alpha}\rr@uni{β}{\beta}\rr@uni{γ}{\gamma}\rr@uni{δ}{\delta}
+\rr@uni{ε}{\varepsilon}\rr@uni{θ}{\theta}\rr@uni{λ}{\lambda}\rr@uni{μ}{\mu}
+\rr@uni{π}{\pi}\rr@uni{ρ}{\rho}\rr@uni{σ}{\sigma}\rr@uni{τ}{\tau}
+\rr@uni{φ}{\varphi}\rr@uni{ω}{\omega}\rr@uni{Δ}{\Delta}\rr@uni{Σ}{\Sigma}
+\rr@uni{Ω}{\Omega}\rr@uni{≤}{\le}\rr@uni{≥}{\ge}\rr@uni{≈}{\approx}
+\rr@uni{≠}{\neq}\rr@uni{∈}{\in}\rr@uni{→}{\rightarrow}\rr@uni{←}{\leftarrow}
+\rr@uni{↔}{\leftrightarrow}\rr@uni{⇒}{\Rightarrow}\rr@uni{∞}{\infty}
+\rr@uni{√}{\surd}\rr@uni{∑}{\sum}\rr@uni{∂}{\partial}\rr@uni{∇}{\nabla}
+\rr@uni{∥}{\parallel}\rr@uni{⊥}{\perp}\rr@uni{∝}{\propto}\rr@uni{−}{-}
+\rr@uni{↑}{\uparrow}\rr@uni{↓}{\downarrow}\rr@uni{✓}{\checkmark}
+\rr@uni{⊙}{\odot}\rr@uni{⊗}{\otimes}\rr@uni{ℓ}{\ell}\rr@uni{∼}{\sim}
+
+\color{rrink}
+\linespread{1.08}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.55em plus 0.1em}
+\setlist{itemsep=0.2em,topsep=0.2em,leftmargin=1.4em}
+\setlength{\emergencystretch}{3em}
+\captionsetup{font=small,labelfont={bf,sf},textfont=sf,skip=6pt}
+\renewcommand{\arraystretch}{1.18}
+\setcounter{tocdepth}{2}
+
+\titleformat{\section}{\Large\bfseries\sffamily\color{rrblue}}{\thesection}{0.7em}{}
+\titleformat{\subsection}{\large\bfseries\sffamily\color{rrink}}{\thesubsection}{0.7em}{}
+\titleformat{\subsubsection}{\normalsize\bfseries\sffamily\color{rrgrey}}{\thesubsubsection}{0.7em}{}
+\titlespacing*{\section}{0pt}{1.5em}{0.4em}
+\titlespacing*{\subsection}{0pt}{1.1em}{0.2em}
+
+% ---- title block ---------------------------------------------------------
+% \reporttitle{Title}{Stage}{Run id}{Date}
+\newcommand{\rr@running}{}
+\newcommand{\reporttitle}[4]{%
+  \hypersetup{pdftitle={#1}}%
+  \renewcommand{\rr@running}{#1}%
+  {\sffamily\small\color{rrgrey}\MakeUppercase{#2}\hfill #4\par}
+  \vspace{0.3em}
+  {\sffamily\bfseries\LARGE\color{rrink}\raggedright #1\par}
+  \vspace{0.3em}
+  {\sffamily\small\color{rrgrey}Run: \texttt{#3}\par}
+  \vspace{0.4em}{\color{rrblue}\hrule height 1.2pt}\vspace{0.8em}}
+\pagestyle{fancy}\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\fancyhead[L]{\footnotesize\sffamily\color{rrgrey}\ifnum\value{page}>1\nouppercase{\rr@running}\fi}
+\fancyfoot[C]{\footnotesize\sffamily\color{rrgrey}\thepage}
+
+% ---- boxes ---------------------------------------------------------------
+\tcbset{rrbox/.style={enhanced,breakable,sharp corners,boxrule=0pt,frame hidden,
+  left=9pt,right=9pt,top=6pt,bottom=6pt,before skip=0.8em,after skip=0.8em,
+  fonttitle=\bfseries\sffamily,parbox=false,attach title to upper={\par\smallskip}}}
+\newcommand{\rr@newbox}[3]{% env, colour, default title
+  \newtcolorbox{#1}[1][#3]{rrbox,colback=#2!6,borderline west={2.5pt}{0pt}{#2},
+    coltitle=#2,title={##1}}}
+\rr@newbox{summarybox}{rrblue}{Summary}
+\rr@newbox{evidence}{rrgreen}{Evidence}
+\rr@newbox{caveat}{rramber}{Caveat}
+\rr@newbox{openquestion}{rrviolet}{Open question}
+\rr@newbox{blocking}{rrred}{Blocking issue}
+\rr@newbox{example}{rrgrey}{Worked example}
+% \begin{finding}{Claim in one sentence}{high|medium|low}
+\newtcolorbox[auto counter]{finding}[2]{rrbox,colback=rrblue!4,
+  borderline west={2.5pt}{0pt}{rrblue},coltitle=rrink,
+  title={Finding \thetcbcounter. #1\hfill{\normalfont\sffamily\small\color{rrgrey}confidence: #2}}}
+% \verdict{APPROVE}{stage}{one-sentence reason}
+\newcommand{\verdict}[3]{%
+  \begingroup\colorlet{rrv}{rrred}%
+  \def\rr@a{#1}\def\rr@b{APPROVE}\ifx\rr@a\rr@b\colorlet{rrv}{rrgreen}\fi
+  \begin{tcolorbox}[rrbox,colback=rrv!8,borderline west={4pt}{0pt}{rrv},coltitle=rrv,
+    title={\large #1 \texttt{#2}}]#3\end{tcolorbox}\endgroup}
+\endinput

@@ -223,6 +223,9 @@ class PTYSession:
     def recent_output(self, n: int = 20) -> str:
         return self.screen.recent_output(n)
 
+    def forget_recent_output(self) -> None:
+        self.screen.forget_recent_output()
+
     def cursor_position(self) -> tuple[int, int]:
         return self.screen.cursor_position()
 

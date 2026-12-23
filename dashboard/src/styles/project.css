@@ -1,0 +1,251 @@
+/* Project page: goal, state banner, pipeline and activity. */
+.goal summary {
+  list-style: none;
+}
+
+.goal b {
+  color: var(--info);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.goal b::before {
+  content: "Show full goal";
+}
+
+.goal[open] b::before {
+  content: "Show less";
+}
+
+.goal:not([open]) span {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.goal[open] span {
+  display: block;
+  white-space: pre-wrap;
+}
+
+.banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+  padding: 11px 16px;
+  border: 1px solid color-mix(in srgb, var(--tone) 35%, transparent);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--tone) 7%, var(--surface));
+}
+
+.banner > .icon {
+  color: var(--tone);
+}
+
+.banner > div:nth-child(2) {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+
+.banner strong {
+  font-weight: 600;
+}
+
+.banner p {
+  color: var(--text-dim);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.banner-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.track {
+  min-width: 100px;
+}
+
+.track-bar {
+  display: flex;
+  gap: 3px;
+}
+
+.track-bar > span {
+  flex: 1;
+  height: 5px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--surface-3);
+}
+
+.track-bar .is-current {
+  box-shadow: 0 0 0 1px var(--info);
+}
+
+.track-bar i {
+  display: block;
+  height: 100%;
+  background: var(--ok);
+}
+
+.track-text {
+  display: block;
+  margin-top: 3px;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pipeline {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  gap: 10px;
+}
+
+.stage {
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.stage.is-active {
+  border-color: var(--info);
+}
+
+.stage.is-stopped {
+  border-color: var(--warn);
+}
+
+.stage.is-error {
+  border-color: var(--bad);
+}
+
+.stage h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-size: 13.5px;
+}
+
+.stage-number {
+  display: grid;
+  place-items: center;
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  background: var(--surface-3);
+  font-size: 11.5px;
+}
+
+.step {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 0;
+  font-size: 12.5px;
+}
+
+.step .icon {
+  width: 14px;
+  color: var(--tone);
+}
+
+.step-name {
+  flex: 1;
+  min-width: 0;
+}
+
+.step-state,
+.step-rejections {
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.step-rejections {
+  color: var(--warn);
+}
+
+.step.is-done { --tone: var(--ok); }
+.step.is-active { --tone: var(--info); font-weight: 600; }
+.step.is-stopped { --tone: var(--warn); }
+.step.is-error { --tone: var(--bad); }
+.step.is-pending { color: var(--muted); }
+
+.timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.timeline-status {
+  margin-left: auto;
+}
+
+.hint {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.tl-item,
+.tl-raw {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) auto;
+  gap: 10px;
+  padding: 7px 0;
+  border-top: 1px solid var(--border);
+}
+
+.tl-raw {
+  grid-template-columns: max-content minmax(0, 1fr);
+  font-size: 12px;
+}
+
+.tl-icon {
+  color: var(--tone);
+}
+
+.tl-icon .icon {
+  width: 14px;
+}
+
+.tl-text {
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.tl-count {
+  margin-left: 6px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.tl-detail {
+  max-height: 6em;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 12px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.tl-time {
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.show-more {
+  align-self: flex-start;
+}
+
+.brief {
+  max-height: 460px;
+  overflow: auto;
+}

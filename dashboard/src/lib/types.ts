@@ -112,6 +112,7 @@ export interface SessionSummary {
   current_stage?: string | null;
   needs_attention?: boolean;
   status?: RunStatus;
+  archived?: boolean;
 }
 
 export interface AgentSpec {
@@ -287,4 +288,251 @@ export interface RecordedSession {
   events_count: number;
   events_file: string;
   handoffs_file: string;
+}
+
+// ---------------------------------------------------------------- reports
+
+export type ReportKind = "stage" | "critique" | "review" | "paper" | "other";
+export type ReportFormat = "latex" | "pdf" | "markdown";
+/** "none": nothing to build (Markdown, or a PDF without source). */
+export type BuildStatus = "ok" | "stale" | "missing" | "failed" | "none";
+
+export interface ReportEntry {
+  /** Workspace folder under runs/. */
+  run: string;
+  session_id: string | null;
+  /** Main document, relative to the workspace. */
+  path: string;
+  title: string;
+  /** Role key of the work stage the report belongs to. */
+  stage: string | null;
+  kind: ReportKind;
+  format: ReportFormat;
+  pdf_path: string | null;
+  build_status: BuildStatus;
+  build_error: string | null;
+  pages: number | null;
+  updated_at: number;
+  size_bytes: number;
+}
+
+export interface ArtifactFile {
+  path: string;
+  kind: ReportKind;
+  /** Work stage it belongs to. */
+  stage: string | null;
+  size_bytes: number;
+  updated_at: number;
+}
+
+// ---------------------------------------------------------------- library
+
+export interface Paper {
+  id: string;
+  title: string;
+  authors: string[];
+  year: number | null;
+  venue: string | null;
+  url: string | null;
+  code_url: string | null;
+  topic: string | null;
+  /** First sentences of the agent's summary note. */
+  summary: string | null;
+  note_path: string | null;
+  has_pdf: boolean;
+  claims: number;
+  /** How often the survey report cites it. */
+  citations: number;
+}
+
+/** core: named in the idea; cited: used in its report section; background: related by wording. */
+export type ReadingTier = "core" | "cited" | "background";
+
+export interface Reading {
+  paper: string;
+  tier: ReadingTier;
+  why: string | null;
+  page: number | null;
+}
+
+export interface Idea {
+  rank: number;
+  title: string;
+  body: string;
+  reading: Reading[];
+  /** The survey agent chose the order itself. */
+  curated: boolean;
+}
+
+export interface Library {
+  run: string;
+  papers: Paper[];
+  ideas: Idea[];
+  ideas_notes: string;
+  report_path: string | null;
+  updated_at: number;
+  /** Paper id to the time it was marked as read. */
+  read: Record<string, number>;
+}
+
+export interface LibrarySummary {
+  run: string;
+  session_id: string | null;
+  papers: number;
+  ideas: number;
+  read: number;
+  updated_at: number;
+}
+
+export interface PaperClaim {
+  text: string;
+  quote: string | null;
+  location: string | null;
+  page: number | null;
+  confidence: string | null;
+  caveat: string | null;
+}
+
+export interface AssistantMessage {
+  role: "user" | "assistant";
+  text: string;
+  at: number;
+  selection: string | null;
+  /** Stopped before the answer was complete. */
+  partial: boolean;
+}
+
+export interface AssistantThread {
+  model: string;
+  messages: AssistantMessage[];
+}
+
+export interface Explanation {
+  text: string;
+  at: number;
+  model: string;
+}
+
+export type AssistantEvent = { delta: string } | { done: true } | { error: string } | { truncated: true };
+
+export interface PaperDetail {
+  paper: Paper;
+  note: string | null;
+  abstract: string | null;
+  claims: PaperClaim[];
+}
+
+// ---------------------------------------------------------------- administration
+
+export type SettingValue = string | number | boolean;
+
+export interface SettingEntry {
+  key: string;
+  label: string;
+  help: string;
+  type: "string" | "number" | "boolean" | "select";
+  options: string[] | null;
+  value: SettingValue | null;
+  default: SettingValue | null;
+  source: "override" | "env" | "default";
+  restart_required: boolean;
+}
+
+export interface SettingsResponse {
+  groups: { id: string; title: string; description: string; settings: SettingEntry[] }[];
+  secrets: { key: string; label: string; configured: boolean; help: string }[];
+}
+
+export interface PromptEntry {
+  role: string;
+  title: string;
+  kind: "base" | "work" | "gate" | "controller";
+  prompt: string;
+  default_prompt: string;
+  customized: boolean;
+}
+
+export type ServiceAction = "test" | "restart";
+
+export interface ServiceEntry {
+  id: string;
+  name: string;
+  status: "ok" | "degraded" | "down";
+  detail: string;
+  actions: ServiceAction[];
+}
+
+export interface SearchResponse {
+  query: string;
+  results: { title: string; url: string; snippet: string; engines: string[] }[];
+  /** [engine, reason] pairs. */
+  unresponsive: [string, string][];
+  fallback_used: boolean;
+}
+
+export interface ServerEntry {
+  name: string;
+  host: string;
+  user: string;
+  type: string;
+  port: number;
+  auth: string;
+  workdir: string;
+  max_runtime_minutes: number;
+  max_nodes: number | null;
+  allowed_command_prefixes: string[];
+  notes: string;
+  enabled: boolean;
+  allow_sync: boolean;
+}
+
+export interface SystemInfo {
+  hostname: string;
+  cpu_count: number;
+  load_1m: number;
+  memory: { total: number; used: number };
+  disk: { total: number; used: number; free: number };
+  gpus: { index: number; name: string; utilization: number; memory_used: number; memory_total: number }[];
+}
+
+/** One agent of any project, as listed by GET /agents. */
+export type AgentRow = Pick<
+  AgentStateResponse,
+  "agent_id" | "role" | "status" | "alive" | "agent_cli" | "model" | "kind" | "attention" | "attempt_count" | "started_at" | "finished_at"
+> & { session_id: string };
+
+export interface TokenCounts {
+  /** Input that was neither written to nor read from the cache. */
+  input: number;
+  cache_write: number;
+  cache_read: number;
+  output: number;
+  requests: number;
+}
+
+export type ModelUsage = TokenCounts & { model: string };
+
+export interface AgentUsage {
+  agent_id: string;
+  role: string;
+  cli: string;
+  tracked: boolean;
+  total: TokenCounts;
+  rows: (ModelUsage & { source: string; subagent: string | null })[];
+}
+
+export interface SessionUsage {
+  session_id: string;
+  total: TokenCounts;
+  models: ModelUsage[];
+  agents: AgentUsage[];
+  controller: { total: TokenCounts; models: ModelUsage[] };
+  assistant: { total: TokenCounts; models: ModelUsage[] };
+}
+
+export interface UsageOverview {
+  total: TokenCounts;
+  controller: TokenCounts;
+  assistant: TokenCounts;
+  projects: { session_id: string; total: TokenCounts; models: ModelUsage[]; controller: TokenCounts; tracked: boolean }[];
 }

@@ -15,6 +15,7 @@ id_ed25519*
 # --- Research data, run outputs, and logs ---
 runs/
 logs/
+config/
 ideas/
 *.log
 *.out
@@ -37,6 +38,9 @@ venv/
 # --- Dashboard build ---
 node_modules/
 dashboard/dist/
+
+# --- Documentation build ---
+site/
 
 # --- Patch leftovers, archives, editor/OS files ---
 *.orig

@@ -21,9 +21,9 @@ const DEFAULT_AGENTS: AgentSpec[] = [
 export const PRESETS: ResearchPreset[] = [
   {
     id: "full-pipeline",
-    label: "Full Research Pipeline",
+    label: "Full research",
     description:
-      "Literature → critic → reviewer → methodology → experiments → paper. Two independent quality gates per stage.",
+      "Survey, methodology, experiments and paper, with a critic and a reviewer after each stage.",
     goal:
       "Survey recent work on the chosen topic, identify open problems, design a minimal reproducible methodology, run experiments, and write an evidence-grounded paper draft.",
     constraints: [
@@ -38,9 +38,9 @@ export const PRESETS: ResearchPreset[] = [
   },
   {
     id: "lit-survey-only",
-    label: "Literature Survey Only",
+    label: "Literature survey",
     description:
-      "Survey, adversarial idea critique, and independent acceptance review before experiments.",
+      "Survey and ranked open problems, checked by a critic and a reviewer.",
     goal:
       "Survey recent work on the chosen topic, produce per-paper summaries, and compile a ranked list of open, experimentally testable problems.",
     constraints: [
@@ -56,9 +56,9 @@ export const PRESETS: ResearchPreset[] = [
   },
   {
     id: "experiments-only",
-    label: "Experiments + Paper",
+    label: "Experiments and paper",
     description:
-      "Skip the survey; go straight to methodology, experiments, and writing.",
+      "For a hypothesis you already have: methodology, experiments and writing.",
     goal:
       "Design and run the experiments for the chosen hypothesis, then write a paper draft with figures and results.",
     constraints: [
@@ -75,15 +75,3 @@ export const PRESETS: ResearchPreset[] = [
     ],
   },
 ];
-
-/** Suggest a unique session id from a topic string + timestamp. */
-export function suggestSessionId(topic: string): string {
-  const base = (topic || "research")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 40);
-  const stamp = new Date().toISOString().slice(0, 10);
-  const rand = Math.random().toString(36).slice(2, 5);
-  return `${base || "research"}-${stamp}-${rand}`;
-}

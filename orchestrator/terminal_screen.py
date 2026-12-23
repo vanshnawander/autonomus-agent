@@ -105,6 +105,11 @@ class TerminalScreen:
             lines = list(self._scrollback)[-n:]
         return "\n".join(sanitize_ansi(line) for line in lines)
 
+    def forget_recent_output(self) -> None:
+        """Drop the scrollback, so that later checks see only new output."""
+        with self._lock:
+            self._scrollback.clear()
+
     def take_delta(self) -> str:
         """Return and clear the raw output accumulated since the last call."""
         with self._lock:

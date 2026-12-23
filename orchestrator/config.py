@@ -31,6 +31,18 @@ def _env(key: str, default: str) -> str:
     return os.environ.get(key, default)
 
 
+def _running_conda_env() -> str:
+    """Name of the Conda env this interpreter belongs to.
+
+    CONDA_DEFAULT_ENV describes the shell, which is wrong when the server is
+    started with an env's python directly.
+    """
+    prefix = Path(sys.prefix)
+    if prefix.parent.name == "envs":
+        return prefix.name
+    return os.environ.get("CONDA_DEFAULT_ENV", "")
+
+
 @dataclass
 class Settings:
     # --- Agent CLI ---
@@ -38,7 +50,7 @@ class Settings:
     # (see orchestrator/agents/). Per-CLI overrides use DEVIN_ORCH_<CLI>_COMMAND,
     # _MODEL and _EXTRA_ARGS, e.g. DEVIN_ORCH_CLAUDE_CODE_MODEL=opus.
     default_agent_cli: str = field(
-        default_factory=lambda: _env("DEVIN_ORCH_AGENT_CLI", "devin")
+        default_factory=lambda: _env("DEVIN_ORCH_AGENT_CLI", "claude-code")
     )
 
     # --- PTY / terminal ---
@@ -86,6 +98,14 @@ class Settings:
     max_retries: int = field(
         default_factory=lambda: int(_env("DEVIN_ORCH_MAX_RETRIES", "2"))
     )
+    # Times one stage may be sent back before a human has to decide. 0 = no limit.
+    max_stage_rejections: int = field(
+        default_factory=lambda: int(_env("DEVIN_ORCH_MAX_STAGE_REJECTIONS", "5"))
+    )
+    # Seconds without any recorded progress before a person is told. 0 = off.
+    stall_alert_s: int = field(
+        default_factory=lambda: int(_env("DEVIN_ORCH_STALL_ALERT", "1200"))
+    )
     # Per-agent hard timeout in seconds. 0 = no timeout.
     agent_timeout_s: int = field(
         default_factory=lambda: int(_env("DEVIN_ORCH_AGENT_TIMEOUT", "0"))
@@ -105,12 +125,27 @@ class Settings:
     llm_model: str = field(
         default_factory=lambda: _env("DEVIN_ORCH_LLM_MODEL", "z-ai/glm-5.3-flash")
     )
+    # Answers through Claude Code when the endpoint refuses the key or credit.
+    # Empty turns this off. A "claude-..." llm_model always goes that way.
+    llm_fallback_model: str = field(
+        default_factory=lambda: _env("DEVIN_ORCH_LLM_FALLBACK_MODEL", "claude-haiku-5-5")
+    )
+    # Answers questions about the open paper or report, through Claude Code.
+    assistant_model: str = field(
+        default_factory=lambda: _env("DEVIN_ORCH_ASSISTANT_MODEL", "claude-sonnet-5-6")
+    )
     llm_temperature: float = field(
         default_factory=lambda: float(_env("DEVIN_ORCH_LLM_TEMP", "0.2"))
     )
+    # Hidden reasoning before each decision (OpenRouter's `reasoning.effort`).
+    # Agents and subagents queue behind these decisions, so it stays low; the
+    # deterministic risk gate does not depend on it. "default" sends nothing.
+    llm_reasoning_effort: str = field(
+        default_factory=lambda: _env("DEVIN_ORCH_LLM_REASONING", "low")
+    )
     # Optional output cap for the controller. 0 means do not send a max_tokens
-    # limit and let the provider/model apply its own context/output allowance.
-    llm_max_tokens: int = field(default_factory=lambda: int(_env("DEVIN_ORCH_LLM_MAX_TOKENS", "0")))
+    # limit; some providers then reserve credit for the model's full output length.
+    llm_max_tokens: int = field(default_factory=lambda: int(_env("DEVIN_ORCH_LLM_MAX_TOKENS", "4000")))
 
     # --- Safety ---
     # If True, the controller is allowed to auto-approve low/medium risk actions.
@@ -120,7 +155,20 @@ class Settings:
         in ("1", "true", "yes")
     )
 
+    # --- Reports ---
+    # Refuse a stage marker until the stage's LaTeX report builds.
+    require_latex_reports: bool = field(
+        default_factory=lambda: _env("DEVIN_ORCH_REQUIRE_LATEX_REPORTS", "true").lower()
+        in ("1", "true", "yes")
+    )
+
     # --- Storage ---
+    # Operator overrides made in the dashboard (settings and prompts).
+    config_dir: Path = field(
+        default_factory=lambda: Path(
+            _env("DEVIN_ORCH_CONFIG_DIR", str(Path(__file__).resolve().parent.parent / "config"))
+        )
+    )
     log_dir: Path = field(
         default_factory=lambda: Path(
             _env("DEVIN_ORCH_LOG_DIR", str(Path(__file__).resolve().parent.parent / "logs"))
@@ -135,10 +183,14 @@ class Settings:
         default_factory=lambda: _env("DEVIN_ORCH_PYTHON", sys.executable)
     )
     conda_env: str = field(
-        default_factory=lambda: _env("DEVIN_ORCH_CONDA_ENV", os.environ.get("CONDA_DEFAULT_ENV", ""))
+        default_factory=lambda: _env("DEVIN_ORCH_CONDA_ENV", _running_conda_env())
     )
     searxng_url: str = field(
         default_factory=lambda: _env("SEARXNG_URL", "http://127.0.0.1:8080")
+    )
+    # Docker container the dashboard may restart; empty disables the button.
+    searxng_container: str = field(
+        default_factory=lambda: _env("DEVIN_ORCH_SEARXNG_CONTAINER", "searxng-core")
     )
     server_inventory_file: Path = field(
         default_factory=lambda: Path(

@@ -5,8 +5,7 @@ import type {
   AgentStatus,
   ControllerDecision,
   RunStatus,
-  SessionSummary,
-} from "./types";
+  SessionSummary, TokenCounts } from "./types";
 
 // ---------------------------------------------------------------- time
 
@@ -38,9 +37,9 @@ export function fmtDateTime(ts?: number | null): string {
 
 export function fmtBytes(n?: number | null): string {
   if (!n) return "0 B";
-  if (n < 1024) return `${n} B`;
-  if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
-  return `${(n / 1024 / 1024).toFixed(1)} MB`;
+  const units = ["B", "KB", "MB", "GB", "TB"];
+  const i = Math.min(units.length - 1, Math.floor(Math.log2(n) / 10));
+  return i === 0 ? `${n} B` : `${(n / 1024 ** i).toFixed(1)} ${units[i]}`;
 }
 
 // ---------------------------------------------------------------- roles & stages
@@ -85,13 +84,25 @@ export const ROLE_HELP: Record<string, string> = {
 
 // ---------------------------------------------------------------- agent CLIs
 
+/** Names shown until /agent-clis answers. */
 export const FALLBACK_CLIS: AgentCliInfo[] = [
   {
-    name: "devin",
-    display_name: "Devin",
-    description: "Devin CLI coding agent.",
+    name: "claude-code",
+    display_name: "Claude Code",
+    description: "Anthropic Claude Code CLI.",
     installed: false,
-    command: "devin",
+    command: "claude",
+    default_model: null,
+    model_hint: "",
+    capabilities: { resume: true, trace_export: true, session_id_capture: true, model_selection: true },
+    notes: "",
+  },
+  {
+    name: "codex",
+    display_name: "Codex",
+    description: "OpenAI Codex CLI.",
+    installed: false,
+    command: "codex",
     default_model: null,
     model_hint: "",
     capabilities: { resume: true, trace_export: true, session_id_capture: true, model_selection: true },
@@ -105,29 +116,18 @@ export const FALLBACK_CLIS: AgentCliInfo[] = [
     command: "opencode",
     default_model: null,
     model_hint: "",
-    capabilities: { resume: false, trace_export: false, session_id_capture: false, model_selection: true },
+    capabilities: { resume: true, trace_export: true, session_id_capture: true, model_selection: true },
     notes: "",
   },
   {
-    name: "codex",
-    display_name: "Codex",
-    description: "OpenAI Codex CLI.",
+    name: "devin",
+    display_name: "Devin",
+    description: "Devin CLI coding agent.",
     installed: false,
-    command: "codex",
+    command: "devin",
     default_model: null,
     model_hint: "",
-    capabilities: { resume: false, trace_export: false, session_id_capture: false, model_selection: true },
-    notes: "",
-  },
-  {
-    name: "claude-code",
-    display_name: "Claude Code",
-    description: "Anthropic Claude Code CLI.",
-    installed: false,
-    command: "claude",
-    default_model: null,
-    model_hint: "",
-    capabilities: { resume: false, trace_export: false, session_id_capture: false, model_selection: true },
+    capabilities: { resume: true, trace_export: true, session_id_capture: true, model_selection: true },
     notes: "",
   },
 ];
@@ -137,7 +137,7 @@ const CLI_LABELS: Record<string, string> = Object.fromEntries(
 );
 
 export function cliLabel(name?: string | null): string {
-  if (!name) return "Devin";
+  if (!name) return "Unknown CLI";
   return CLI_LABELS[name] ?? name;
 }
 
@@ -332,3 +332,12 @@ export function truncate(text: string, max = 160): string {
   const t = text.replace(/\s+/g, " ").trim();
   return t.length > max ? `${t.slice(0, max - 1)}…` : t;
 }
+
+/** 950, 12.4k, 3.1M */
+export function fmtTokens(n: number): string {
+  if (n < 1000) return String(n);
+  return n < 999_950 ? `${(n / 1000).toFixed(1)}k` : `${(n / 1e6).toFixed(n < 1e8 ? 2 : 0)}M`;
+}
+
+/** Input the model read for the first time, whether or not it was then cached. */
+export const tokensIn = (c: TokenCounts) => c.input + c.cache_write;

@@ -12,12 +12,16 @@ from __future__ import annotations
 
 import json
 import logging
+import threading
+import time
 from typing import Optional
 
-from openai import OpenAI
+from openai import APIStatusError, OpenAI
 
+from . import claude_completion
+from .agents import get_adapter
 from .config import settings
-from .prompts import CONTROLLER_SYSTEM_PROMPT
+from .prompts import CONTROLLER_SYSTEM_PROMPT, get_prompt
 from .schemas import ActionType, AgentState, ControllerDecision, Risk
 
 log = logging.getLogger(__name__)
@@ -54,8 +58,22 @@ _RESPONSE_SCHEMA = {
 }
 
 
+# The key or credit is the problem, so retrying the same endpoint can't help.
+_ACCOUNT_ERRORS = {401, 402, 403}
+_FALLBACK_S = 1800
+
+
+def _json_object(text: str) -> str:
+    """The JSON object in an answer that may carry a code fence or a sentence."""
+    start, end = text.find("{"), text.rfind("}")
+    return text[start:end + 1] if 0 <= start < end else text
+
+
 class LLMController:
     """Calls the LLM and returns a `ControllerDecision`."""
+
+    # While the endpoint refuses the account, Claude answers instead.
+    _endpoint_retry_at = 0.0
 
     def __init__(self) -> None:
         kwargs = {"api_key": settings.llm_api_key or "missing"}
@@ -64,7 +82,91 @@ class LLMController:
         self._client = OpenAI(**kwargs, timeout=20.0, max_retries=0)
         self.last_error: Optional[str] = None
         self.consecutive_errors = 0
-        self._model = settings.llm_model
+        # Each agent loop calls decide() on its own thread.
+        self._usage = threading.local()
+
+    def take_usage(self) -> Optional[dict]:
+        """Token counts of this thread's last decide() call, once."""
+        usage = getattr(self._usage, "last", None)
+        self._usage.last = None
+        return usage
+
+    def _note_usage(self, resp) -> None:
+        usage = getattr(resp, "usage", None)
+        if usage is None:
+            return
+        details = getattr(usage, "prompt_tokens_details", None)
+        cached = int(getattr(details, "cached_tokens", 0) or 0)
+        self._usage.last = {
+            "model": settings.llm_model, "input": max(0, int(usage.prompt_tokens or 0) - cached),
+            "cache_read": cached, "output": int(usage.completion_tokens or 0), "requests": 1,
+        }
+
+    def ping(self) -> tuple[bool, str]:
+        """One tiny request, so an operator can check key, model, and endpoint."""
+        started = time.monotonic()
+        try:
+            if settings.llm_model.startswith(claude_completion.PREFIX):
+                claude_completion.complete(get_adapter("claude-code").command(), settings.llm_model, "Reply with OK.", "OK?")
+                return True, f"{settings.llm_model} answered in {time.monotonic() - started:.1f} s"
+            resp = self._client.chat.completions.create(
+                model=settings.llm_model, max_tokens=64,
+                messages=[{"role": "user", "content": "Reply with OK."}],
+            )
+            if not getattr(resp, "choices", None):
+                raise RuntimeError(f"provider returned no choices: {getattr(resp, 'error', None)}")
+        except Exception as exc:  # noqa: BLE001 - reported to the operator
+            return False, f"{type(exc).__name__}: {exc}"[:400]
+        return True, f"{settings.llm_model} answered in {time.monotonic() - started:.1f} s"
+
+    def _answer(self, user_msg: str) -> str:
+        """The model's raw answer, from Claude Code or the configured endpoint."""
+        schema = "Respond with a JSON object matching this schema:\n" + json.dumps(_RESPONSE_SCHEMA)
+        if settings.llm_model.startswith(claude_completion.PREFIX):
+            return self._ask_claude(settings.llm_model, schema, user_msg)
+        if time.monotonic() < self._endpoint_retry_at:
+            return self._ask_claude(settings.llm_fallback_model, schema, user_msg)
+        try:
+            return self._ask_endpoint(schema, user_msg)
+        except APIStatusError as exc:
+            if exc.status_code not in _ACCOUNT_ERRORS or not self._can_fall_back():
+                raise
+            log.warning("Controller endpoint refused the account (%s); using %s for %d minutes",
+                        exc.status_code, settings.llm_fallback_model, _FALLBACK_S // 60)
+            self._endpoint_retry_at = time.monotonic() + _FALLBACK_S
+            return self._ask_claude(settings.llm_fallback_model, schema, user_msg)
+
+    @staticmethod
+    def _can_fall_back() -> bool:
+        return bool(settings.llm_fallback_model) and claude_completion.available(get_adapter("claude-code").command())
+
+    def _ask_claude(self, model: str, schema: str, user_msg: str) -> str:
+        text, self._usage.last = claude_completion.complete(
+            get_adapter("claude-code").command(), model, get_prompt("controller") + "\n\n" + schema, user_msg)
+        return text
+
+    def _ask_endpoint(self, schema: str, user_msg: str) -> str:
+        request = {
+            "model": settings.llm_model,
+            "temperature": settings.llm_temperature,
+            "response_format": {"type": "json_object"},
+            "messages": [
+                {"role": "system", "content": get_prompt("controller")},
+                {"role": "system", "content": schema},
+                {"role": "user", "content": user_msg},
+            ],
+        }
+        if settings.llm_reasoning_effort != "default" and "openrouter.ai" in settings.llm_base_url:
+            request["extra_body"] = {"reasoning": {"effort": settings.llm_reasoning_effort}}
+        if settings.llm_max_tokens > 0:
+            request["max_tokens"] = settings.llm_max_tokens
+        resp = self._client.chat.completions.create(**request)
+        self._note_usage(resp)
+        if not getattr(resp, "choices", None):
+            # Some gateways answer HTTP 200 with an error body and no choices.
+            detail = getattr(resp, "error", None) or "empty response"
+            raise RuntimeError(f"provider returned no choices: {detail}")
+        return resp.choices[0].message.content or "{}"
 
     def decide(self, snapshot: dict, visible_terminal: str, recent_output: str) -> ControllerDecision:
         """Ask the LLM for the next action. Always returns a ControllerDecision."""
@@ -78,27 +180,12 @@ class LLMController:
             indent=2,
         )
         try:
-            request = {
-                "model": self._model,
-                "temperature": settings.llm_temperature,
-                "response_format": {"type": "json_object"},
-                "messages": [
-                    {"role": "system", "content": CONTROLLER_SYSTEM_PROMPT},
-                    {
-                        "role": "system",
-                        "content": (
-                            "Respond with a JSON object matching this schema:\n"
-                            + json.dumps(_RESPONSE_SCHEMA)
-                        ),
-                    },
-                    {"role": "user", "content": user_msg},
-                ],
-            }
-            if settings.llm_max_tokens > 0:
-                request["max_tokens"] = settings.llm_max_tokens
-            resp = self._client.chat.completions.create(**request)
-            raw = resp.choices[0].message.content or "{}"
-            data = json.loads(raw)
+            raw = self._answer(user_msg)
+            data = json.loads(_json_object(raw))
+            # `state` only labels the decision. A near-miss such as "working" must
+            # not cost a retry; action and risk stay strictly validated.
+            if isinstance(data, dict) and data.get("state") not in {state.value for state in AgentState}:
+                data["state"] = AgentState.thinking.value
             decision = ControllerDecision.model_validate(data)
             self.last_error = None
             self.consecutive_errors = 0
@@ -126,6 +213,9 @@ class LLMController:
 # It only knows how to wait and escalate — never sends input autonomously.
 class NullController:
     """Safe stub: always waits, escalates to human on idle."""
+
+    def ping(self) -> tuple[bool, str]:
+        return False, "No controller API key is configured."
 
     def decide(self, snapshot: dict, visible_terminal: str, recent_output: str) -> ControllerDecision:
         return ControllerDecision(

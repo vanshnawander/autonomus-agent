@@ -1,27 +1,31 @@
 import { createContext, useContext } from "react";
-import type { ApprovalItem, HealthResponse, SessionSummary } from "./types";
+import type { Setup } from "@/hooks/system";
+import type { AsyncState } from "@/hooks/useAsync";
+import type { AgentRow, ApprovalItem, HealthResponse, SessionSummary } from "./types";
 
-/** Data the app shell already polls, shared so pages don't poll it twice. */
+/** Data the app shell polls once and every page shares. */
 export interface AppData {
   health: HealthResponse | null;
   online: boolean;
-  sessions: SessionSummary[];
-  sessionsError: string | null;
+  /** True until the first /health answer, so pages don't flash "offline". */
+  connecting: boolean;
+  /** Projects that are not archived. */
+  projects: AsyncState<SessionSummary[]>;
+  archivedProjects: SessionSummary[];
+  agents: AsyncState<AgentRow[]>;
   approvals: ApprovalItem[];
-  approvalSessions: Set<string>;
-  openWizard: (presetId?: string) => void;
+  /** Agents that asked a question and have no pending approval of their own. */
+  questions: AgentRow[];
+  setup: Setup;
+  /** Re-read projects, agents and approvals after an action. */
+  refreshWork: () => void;
+  newProject: (presetId?: string) => void;
 }
 
-export const AppContext = createContext<AppData>({
-  health: null,
-  online: false,
-  sessions: [],
-  sessionsError: null,
-  approvals: [],
-  approvalSessions: new Set(),
-  openWizard: () => {},
-});
+export const AppContext = createContext<AppData | null>(null);
 
-export function useAppData() {
-  return useContext(AppContext);
+export function useAppData(): AppData {
+  const data = useContext(AppContext);
+  if (!data) throw new Error("useAppData must be used inside AppShell");
+  return data;
 }

@@ -1,32 +1,26 @@
-# React + TypeScript + Vite
+# Dashboard
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+React and TypeScript console for the orchestrator. The built files in `dist/` are served by the orchestrator itself.
 
-Currently, two official plugins are available:
-
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+npm install
+npm run dev      # http://localhost:5173, API calls are proxied to the orchestrator on port 8765
+npm run build    # type check, then write dist/
+npm run lint
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+`docs/UI_GUIDE.md` in the repository root describes every screen.
+
+## Layout
+
+| Path | Contents |
+|---|---|
+| `src/app/` | Header, sidebar, command palette; `nav.ts` lists the pages |
+| `src/features/<name>/` | One folder per area: its page, parts and data hooks |
+| `src/components/` | Primitives shared by features: table, tabs, dialog, chips, panels, notices |
+| `src/hooks/` | Data fetching, streams, actions with feedback, theme |
+| `src/lib/api/` | One client module per backend area, merged into `apiClient` |
+| `src/lib/` | Types, wording, event descriptions, pipeline state, project templates |
+| `src/styles/` | One stylesheet per area; colours and sizes live in `tokens.css` |
+
+To add a page: create it in `src/features/`, add its route in `src/App.tsx` and its link in `src/app/nav.ts`. The command palette picks it up from there.

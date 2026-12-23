@@ -1,0 +1,127 @@
+/* New-project dialog. */
+.wizard[open] {
+  display: flex;
+  flex-direction: column;
+  width: min(940px, calc(100vw - 24px));
+  height: min(760px, calc(100dvh - 24px));
+  padding: 0;
+}
+
+.wizard-head,
+.wizard-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 16px;
+}
+
+.wizard-foot {
+  justify-content: flex-end;
+  border-top: 1px solid var(--border);
+}
+
+.wizard-foot > :first-child {
+  margin-right: auto;
+}
+
+.wizard-steps {
+  display: flex;
+  gap: 4px;
+  padding: 0 16px 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+.wizard-steps button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 10px 4px 4px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.wizard-steps span {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--surface-3);
+  font-size: 12px;
+}
+
+.wizard-steps .icon {
+  width: 12px;
+}
+
+.wizard-steps .is-done span {
+  color: var(--ok);
+}
+
+.wizard-steps [aria-current] {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.wizard-steps [aria-current] span {
+  background: var(--accent);
+  color: #fff;
+}
+
+.wizard-body {
+  flex: 1;
+  min-height: 0;
+  padding: 16px;
+  overflow-y: auto;
+}
+
+.wizard-error {
+  padding: 8px 16px;
+  background: color-mix(in srgb, var(--bad) 10%, transparent);
+  color: var(--bad);
+  font-size: 13px;
+}
+
+.brief-step {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 16px;
+}
+
+.agent-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 8px 0;
+}
+
+.agent-editor li {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) 28px;
+  gap: 8px;
+  align-items: end;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.agent-editor .field-label {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.agent-extra {
+  grid-column: 1 / 5;
+}
+
+@media (max-width: 760px) {
+  .brief-step { grid-template-columns: minmax(0, 1fr); }
+  .wizard-steps button { padding-right: 6px; gap: 5px; }
+  .agent-editor li { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .agent-extra { grid-column: 1 / -1; }
+}

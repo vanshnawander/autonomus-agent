@@ -1,0 +1,76 @@
+site_name: Autonomous Research Orchestrator
+site_description: Run research projects with terminal coding agents, checked by a critic, a reviewer and you.
+site_url: https://vanshnawander.github.io/autonomus-agent/
+repo_url: https://github.com/vanshnawander/autonomus-agent
+repo_name: vanshnawander/autonomus-agent
+edit_uri: edit/master/docs/
+
+theme:
+  name: material
+  # System fonts: no requests to other sites.
+  font: false
+  icon:
+    logo: material/flag-outline
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: indigo
+      accent: indigo
+      toggle:
+        icon: material/weather-night
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: indigo
+      accent: indigo
+      toggle:
+        icon: material/weather-sunny
+        name: Switch to light mode
+  features:
+    - navigation.sections
+    - navigation.top
+    - navigation.footer
+    - search.highlight
+    - content.code.copy
+    - content.action.edit
+
+plugins:
+  - search
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - tables
+  - pymdownx.details
+  - pymdownx.superfences
+  - toc:
+      permalink: true
+
+# Kept in the repository, not part of the site.
+exclude_docs: |
+  demo/
+  references/
+  requirements.txt
+  MAINTAINER_HANDOFF.md
+  RESEARCH_QUALITY_AUDIT.md
+
+nav:
+  - Home: index.md
+  - Use it:
+      - Getting started: getting-started.md
+      - Dashboard guide: UI_GUIDE.md
+      - Results and recovery: results.md
+      - Troubleshooting: troubleshooting.md
+  - Set it up:
+      - Configuration: configuration.md
+      - Agent CLIs: AGENT_PLUGINS.md
+      - Operations: OPERATIONS.md
+  - How it works:
+      - Architecture: ARCHITECTURE.md
+      - HTTP API: api.md
+
+validation:
+  links:
+    anchors: warn
+    unrecognized_links: warn

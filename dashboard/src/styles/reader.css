@@ -1,0 +1,283 @@
+/* List next to a large reader: reports, files and prompts. */
+.browser {
+  display: grid;
+  grid-template-columns: var(--list-w) minmax(0, 1fr);
+  height: max(540px, calc(100dvh - var(--topbar) - 32px));
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.browser-list {
+  padding: 8px;
+  overflow-y: auto;
+  border-right: 1px solid var(--border);
+}
+
+.browser-list section + section {
+  margin-top: 12px;
+}
+
+.browser-list h3 {
+  padding: 4px 8px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.browser-search {
+  padding-bottom: 8px;
+}
+
+.browser-note {
+  padding: 8px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.browser-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: 100%;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  text-align: left;
+}
+
+.browser-item:hover {
+  background: var(--surface-3);
+}
+
+.browser-item:focus-visible {
+  outline-offset: -2px;
+}
+
+.browser-item[aria-current] {
+  background: color-mix(in srgb, var(--info) 13%, transparent);
+}
+
+.browser-item strong {
+  max-width: 100%;
+  font-size: 13px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.browser-item > span:not(.chip) {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.browser-item.is-file {
+  flex-direction: row;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.browser-item.is-file span {
+  white-space: nowrap;
+}
+
+.reader {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.reader > .inline-ok,
+.reader > .inline-error {
+  padding: 6px 16px;
+}
+
+.reader > .notice {
+  flex: none;
+  border-width: 0 0 1px;
+  border-radius: 0;
+}
+
+.reader-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  padding: 9px 12px 9px 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.reader-back {
+  display: none;
+}
+
+.reader-title {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+
+.reader-title h2 {
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+
+.reader-title p {
+  color: var(--muted);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.reader-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.reader-body {
+  container: reader / inline-size;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.pdf-frame {
+  flex: 1;
+  width: 100%;
+  border: 0;
+  background: var(--surface-3);
+}
+
+.build-log pre {
+  max-height: 260px;
+  overflow: auto;
+}
+
+.text-view {
+  flex: 1;
+  padding: 16px 20px 40px;
+  overflow: auto;
+}
+
+.text-view:focus-visible {
+  outline-offset: -2px;
+}
+
+.text-view-note {
+  margin-bottom: 12px;
+  color: var(--muted);
+}
+
+.markdown {
+  max-width: 78ch;
+  color: var(--text-dim);
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+
+.markdown > * + *,
+.markdown li > :is(ul, ol, p, pre, blockquote, .md-table) {
+  margin-top: 10px;
+}
+
+.markdown :is(h2, h3, h4, h5, h6) {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.markdown > * + :is(h2, h3, h4, h5, h6) { margin-top: 22px; }
+.markdown h2 { font-size: 19px; }
+.markdown h3 { font-size: 16px; }
+.markdown :is(h4, h5, h6) { font-size: 14px; }
+.markdown strong { color: var(--text); font-weight: 600; }
+.markdown ul { padding-left: 20px; list-style: disc; }
+.markdown ol { padding-left: 24px; list-style: decimal; }
+.markdown li + li { margin-top: 4px; }
+.markdown hr { border: 0; border-top: 1px solid var(--border); }
+
+.markdown blockquote {
+  margin-inline: 0;
+  padding-left: 14px;
+  border-left: 2px solid var(--border-strong);
+}
+
+.markdown code {
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: var(--surface-3);
+}
+
+.markdown pre {
+  padding: 10px 12px;
+  overflow: auto;
+  border-radius: var(--radius-sm);
+  background: var(--surface-3);
+}
+
+.md-table {
+  overflow-x: auto;
+}
+
+.md-table table {
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.md-table :is(th, td) {
+  min-width: 80px;
+  padding: 5px 10px;
+  border: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: normal;
+}
+
+.prompt-body {
+  display: grid;
+  flex: 1;
+  min-height: 0;
+}
+
+.prompt-body.is-comparing {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.prompt-body textarea,
+.prompt-body pre {
+  min-height: 0;
+  padding: 14px 16px;
+  overflow: auto;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  font: 12.5px / 1.6 var(--mono);
+  resize: none;
+}
+
+.prompt-body pre {
+  border-left: 1px solid var(--border);
+  background: var(--surface-2);
+}
+
+/* On phones the list and the reader take turns. */
+@media (max-width: 860px) {
+  .browser {
+    grid-template-columns: minmax(0, 1fr);
+    height: auto;
+  }
+
+  .browser-list { border-right: 0; }
+  .browser:not(.has-selection) .reader,
+  .browser.has-selection .browser-list { display: none; }
+  .browser:not(.has-selection) .browser-item { background: none; }
+  .browser.has-selection { height: calc(100dvh - var(--topbar) - 24px); }
+  .reader-back { display: inline-flex; }
+  .reader-title { flex-basis: 100%; order: 1; }
+  .reader-actions { order: 2; }
+  .prompt-body.is-comparing { grid-template: repeat(2, minmax(0, 1fr)) / minmax(0, 1fr); }
+  .prompt-body pre { border-top: 1px solid var(--border); border-left: 0; }
+}

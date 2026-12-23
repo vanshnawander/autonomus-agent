@@ -11,22 +11,8 @@ import {
   truncate,
   type Tone,
 } from "./format";
+import type { IconName } from "@/components/Icon";
 import type { AgentStateResponse, ControllerDecision, Event } from "./types";
-
-export type IconName =
-  | "check"
-  | "cross"
-  | "alert"
-  | "play"
-  | "stop"
-  | "retry"
-  | "question"
-  | "send"
-  | "bot"
-  | "flag"
-  | "terminal"
-  | "dot"
-  | "pause";
 
 export interface HumanEvent {
   tone: Tone;

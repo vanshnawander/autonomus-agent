@@ -11,7 +11,7 @@ curl -fsS 'http://127.0.0.1:8080/search?q=orchestrator&format=json'
 conda run -n research-agents python -m pip install -r requirements.txt
 ~~~
 
-Confirm the default CLI (`DEVIN_ORCH_AGENT_CLI`, default devin) is authenticated and its model is available to your account. See docs/AGENT_PLUGINS.md for per-CLI settings. Never use base Conda, system Python, or bare pip.
+Confirm the default CLI (`DEVIN_ORCH_AGENT_CLI`, default claude-code) is authenticated and its model is available to your account. See docs/AGENT_PLUGINS.md for per-CLI settings. Never use base Conda, system Python, or bare pip.
 
 ## Configure
 
@@ -42,28 +42,24 @@ DEVIN_ORCH_WORKSPACE_ROOT may override the default runs/ directory. Session work
 Build the dashboard before FastAPI:
 
 ~~~bash
-cd /home/vanshnawander/Documents/autonomus-agent/dashboard
-npm install
-npm run build
-
-cd /home/vanshnawander/Documents/autonomus-agent
-conda run -n research-agents python -m pytest -q
+cd dashboard && npm install && npm run build && cd ..
+conda run -n research-agents scripts/check.sh
 conda run --no-capture-output -n research-agents \
   python -m uvicorn orchestrator.app:app --host 127.0.0.1 --port 8765
 ~~~
 
 Open http://127.0.0.1:8765/. Use --reload only for development because reload stops in-memory sessions.
 
-## UI Session Flow
+## Start A Project
 
-1. Open **Start Research Session** and choose a preset.
-2. Set a unique session ID and relative workspace.
+1. Click **New project** and choose a template.
+2. Give it a unique name and a topic.
 3. Enter the goal and one enforceable constraint per line.
-4. Write the full brief: question, hypotheses, primary-source/SearXNG policy, datasets and licenses, compute/storage limits, Conda environment, seeds, baselines, ablations, metrics, artifacts, venue, and rejection criteria.
-5. Select manual or autonomous approval mode.
-6. Keep both critic and reviewer roles for a publishable pipeline and start.
+4. Write the full brief: question, hypotheses, source policy, datasets and licenses, compute and storage limits, Conda environment, seeds, baselines, ablations, metrics, artifacts, venue, and rejection criteria.
+5. Choose the agent CLI, then the approval mode.
+6. Keep both the critic and the reviewer for publishable work, and start.
 
-The server creates the workspace and writes PROJECT_BRIEF.md atomically before Devin starts. Absolute paths, traversal, and replacement of a different existing brief are rejected.
+The server creates the workspace and writes PROJECT_BRIEF.md before any agent starts. Absolute paths, paths that leave the workspace, and replacing a different existing brief are rejected.
 
 ## Approval Modes
 
@@ -163,12 +159,11 @@ curl -fsS -X POST \
 
 1. Inspect GET /sessions/{sid}, the live terminal, and Approvals.
 2. Read the latest audit.jsonl and controller.jsonl.
-3. Resume only if a Devin session ID was captured; otherwise start a fresh attempt.
+3. Resume only if a CLI session ID was captured; otherwise start a fresh attempt.
 4. Recorded logs survive service restart, but live control loops are not reconstructed.
 
 ~~~bash
-conda run -n research-agents python -m pytest -q
-conda run -n research-agents python -m py_compile orchestrator/*.py
+conda run -n research-agents scripts/check.sh
 curl -fsS http://127.0.0.1:8765/health
 ~~~
 
@@ -189,8 +184,8 @@ every failure. Independent reviewers inspect a fixed change set and do not edit
 implementation files. A completed pipeline records stage completion; current auxiliary
 tasks remain visible separately and their histories are retained.
 
-The portal controller defaults to `z-ai/glm-5.3-flash`; Devin workers default to
-`swe-2-high`. Health reports controller errors separately from HTTP availability.
+The portal controller defaults to `z-ai/glm-5.3-flash`; worker CLIs use their own default model;
+both can be changed on the Settings page. Health reports controller errors separately from HTTP availability.
 Permanent provider failures pause control and require correcting configuration and
 restarting the backend. Preserve the worker session ID and resume the same task.
 Terminal line submission uses carriage return, as required by the Devin TUI.
