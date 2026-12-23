@@ -352,3 +352,22 @@ def test_controller_knows_the_projects_own_helpers():
     prompt = (folder / "prompts" / "controller.md").read_text()
     for helper in ("searxng.py", "build_report.py", "audit_commands.py"):
         assert f"orchestrator/{helper}" in prompt and (folder / helper).is_file()
+
+
+@pytest.mark.parametrize("command, high", [
+    ("psql -c 'TRUNCATE TABLE runs'", True),
+    ("psql -c 'truncate users;'", True),
+    ("psql -c 'TRUNCATE a, b CASCADE'", True),
+    ('psql -c "truncate runs"', True),
+    ("truncate -s 0 results.jsonl", True),
+    ("cd x && truncate --size=0 log", True),
+    ("ls | xargs truncate -s 0", True),
+    ("git clone https://github.com/a/Truncate-or-Not", False),
+    ("python train.py --truncate-gradients 4", False),
+    ("grep -n 'truncate the backward pass' paper.txt", False),
+])
+def test_truncate_is_dangerous_only_as_a_command(command, high):
+    from orchestrator.safety import classify_risk
+    from orchestrator.schemas import Risk
+
+    assert (classify_risk(command) == Risk.high) is high

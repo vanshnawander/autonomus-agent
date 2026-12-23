@@ -9,6 +9,7 @@ What changed in each version. New work is listed under *Unreleased* until its ve
 - Agents are told to write prose with their file tool, because text that only mentions a dangerous command inside a shell command stops the run for an approval.
 - Fixed: while the controller waited, up to five minutes, nobody read the agent's terminal. Agents that woke up meanwhile were blocked and finished stages were noticed late.
 - The controller knows the project's own helper scripts and no longer rejects the critics' audit command.
+- The safety gate takes `truncate` for a dangerous command only where it is one: the SQL statement or the file tool, not a word in a name or an option.
 
 ## 0.1.0 - 2026-12-23
 
