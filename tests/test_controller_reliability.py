@@ -309,3 +309,34 @@ def test_every_agent_is_told_to_keep_prose_out_of_shell_commands():
     memory = SimpleNamespace(extra_prompt=None, kind="auxiliary")
     for key in ("literature-survey", "critic", "paper-writer"):
         assert "not inside a shell command" in build_stage_context(session, memory, SimpleNamespace(key=key))
+
+
+def test_a_long_wait_keeps_reading_the_terminal_and_ends_when_the_screen_changes(monkeypatch):
+    """An agent that woke up during a five-minute wait was blocked until the wait was over."""
+    import threading
+
+    from orchestrator.config import settings
+    from orchestrator.schemas import AgentState, ControllerDecision
+
+    monkeypatch.setattr(settings, "poll_interval_s", 0.001)
+    orch, session, terminal = make_orchestrator()
+    stop, reads, asked_at = threading.Event(), [], []
+    terminal.recent_output.return_value = ""
+    terminal.read_available.side_effect = lambda: reads.append(1) or ""
+    terminal.capture_visible_screen.side_effect = lambda: "waiting for the job" if len(reads) < 50 else "job finished"
+    orch._idle[(session.session_id, "worker")] = Mock(is_idle=Mock(return_value=True))
+    orch.controller = Mock()
+
+    def decide(*_):
+        asked_at.append(len(reads))
+        if len(asked_at) == 2:
+            stop.set()
+        return ControllerDecision(state=AgentState.thinking, action=ActionType.wait, duration_ms=300_000, reason="r", confidence=1)
+
+    orch.controller.decide.side_effect = decide
+    session.set_status("worker", AgentStatus.running)
+    loop = threading.Thread(target=orch._control_loop, args=(session, "worker", stop), daemon=True)
+    loop.start()
+    loop.join(timeout=10)
+    assert not loop.is_alive()
+    assert asked_at[0] == 1 and asked_at[1] >= 50
