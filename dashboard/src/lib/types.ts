@@ -202,6 +202,7 @@ export interface AgentClisResponse {
 }
 
 export interface HealthResponse {
+  version?: string;
   status: string;
   controller_error?: string | null;
   controller_consecutive_errors?: number;

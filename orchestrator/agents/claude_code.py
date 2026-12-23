@@ -21,8 +21,10 @@ _RESUME_HINT = re.compile(rf"claude\s+(?:--resume|-r)\s+({_UUID})")
 # Tool permission prompt: "Do you want to proceed?" / "Do you want to make this
 # edit to x?" followed by numbered options ending in "No, and tell Claude ...".
 _MENU_QUESTION = re.compile(r"Do you want to (?:proceed|make this edit|create|run|allow|fetch)", re.IGNORECASE)
-_MENU_OPTION_YES = re.compile(r"(?m)^\s*(?:❯\s*)?1\.\s+Yes\b")
-_MENU_YES_SELECTED = re.compile(r"(?m)^\s*❯\s*1\.\s+Yes\b")
+# A spinner line can be left over behind the option ("1. Yesling…"), so the word
+# may run on. _YES_WORD: do not end these patterns with \b.
+_MENU_OPTION_YES = re.compile(r"(?m)^\s*(?:❯\s*)?1\.\s+Yes")
+_MENU_YES_SELECTED = re.compile(r"(?m)^\s*❯\s*1\.\s+Yes")
 # The request starts below the last full-width rule. A line that continues the
 # one above, because the terminal wrapped it, has an extra space after the bar.
 _MENU_RULE = re.compile(r"(?m)^\s*─{40,}\s*$")

@@ -36,6 +36,13 @@ theme:
 
 plugins:
   - search
+  - mike:
+      canonical_version: latest
+
+extra:
+  version:
+    provider: mike
+    default: latest
 
 markdown_extensions:
   - admonition
@@ -44,6 +51,8 @@ markdown_extensions:
   - tables
   - pymdownx.details
   - pymdownx.superfences
+  - pymdownx.snippets:
+      check_paths: true
   - toc:
       permalink: true
 
@@ -69,6 +78,7 @@ nav:
   - How it works:
       - Architecture: ARCHITECTURE.md
       - HTTP API: api.md
+  - Versions and releases: releases.md
 
 validation:
   links:

@@ -91,6 +91,7 @@ Open **http://127.0.0.1:8765/** and click **New project**. Step by step: [Gettin
 | [Operations](docs/OPERATIONS.md) | Run and monitor studies day to day. |
 | [Troubleshooting](docs/troubleshooting.md) | Fix common problems. |
 | [Architecture](docs/ARCHITECTURE.md) and [HTTP API](docs/api.md) | Understand or script the system. |
+| [Versions and releases](docs/releases.md), [changelog](CHANGELOG.md) | See what changed, or publish a version. |
 | [Quality audit](docs/RESEARCH_QUALITY_AUDIT.md), [maintainer handoff](docs/MAINTAINER_HANDOFF.md), [roadmap](TODO.md) | Work on the project itself. |
 
 ## Contributing
@@ -99,6 +100,7 @@ Open **http://127.0.0.1:8765/** and click **New project**. Step by step: [Gettin
 2. Keep changes focused and add tests (`conda run -n research-agents python -m pytest -q`).
 3. For dashboard changes, run `npm run build` and `npm run lint` in `dashboard/`. After a visible change, retake the images with `docs/demo/capture.py`.
 4. Preview the docs with `pip install -r docs/requirements.txt` and `mkdocs serve`.
-5. Never commit `.env`, API keys, `servers.json`, run artifacts, or private traces.
+5. Describe your change under *Unreleased* in [CHANGELOG.md](CHANGELOG.md). [Releases](docs/releases.md) explains version numbers.
+6. Never commit `.env`, API keys, `servers.json`, run artifacts, or private traces.
 
 New agent CLI integrations are especially welcome. Start with [docs/AGENT_PLUGINS.md](docs/AGENT_PLUGINS.md).

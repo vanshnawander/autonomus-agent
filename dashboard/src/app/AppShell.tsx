@@ -152,6 +152,11 @@ export function AppShell() {
             <Icon name="sidebar" />
             <span className="nav-label">Collapse</span>
           </button>
+          {health?.version && (
+            <a className="app-version nav-label" href="https://vanshnawander.github.io/autonomus-agent/latest/releases/" target="_blank" rel="noreferrer">
+              Version {health.version}
+            </a>
+          )}
         </aside>
         {drawer && <button className="scrim" onClick={() => setDrawer(false)} aria-label="Close navigation" />}
 

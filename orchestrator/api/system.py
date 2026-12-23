@@ -13,6 +13,7 @@ from ..config import settings
 from ..reports import latex_available
 from ..searxng import health as search_health
 from ..server_inventory import redacted_inventory
+from ..version import __version__
 from .context import ApiContext
 
 
@@ -69,6 +70,7 @@ def build_router(ctx: ApiContext) -> APIRouter:
     @router.get("/health")
     def health() -> dict:
         return {
+            "version": __version__,
             "status": "degraded" if getattr(ctx.orch.controller, "last_error", None) else "ok",
             "controller_error": getattr(ctx.orch.controller, "last_error", None),
             "controller_consecutive_errors": getattr(ctx.orch.controller, "consecutive_errors", 0),
