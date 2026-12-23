@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import re
 import shutil
 from pathlib import Path
 
@@ -24,6 +25,9 @@ def copy(tmp_path):
                  "dashboard/package-lock.json", "CHANGELOG.md"):
         (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy(ROOT / name, tmp_path / name)
+    # Start without pending notes, whatever the real changelog holds right now.
+    log = tmp_path / "CHANGELOG.md"
+    log.write_text(re.sub(r"(^## Unreleased\n).*?(?=^## )", r"\1\n", log.read_text(), flags=re.M | re.S))
     return tmp_path
 
 
