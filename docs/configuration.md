@@ -12,7 +12,7 @@ All settings are environment variables, usually set in `.env`. [`.env.example`](
 | `DEVIN_ORCH_<CLI>_COMMAND` | `devin` / `claude` / `codex` / `opencode` | Path to the CLI if it is not on `PATH`. |
 | `DEVIN_ORCH_WORKSPACE_ROOT` | `./runs` | Where project workspaces are created. |
 | `SEARXNG_URL` | `http://127.0.0.1:8080` | Local search endpoint. |
-| `DEVIN_ORCH_REQUIRE_LATEX_REPORTS` | `true` | Refuse to finish a stage until its LaTeX report builds. |
+| `DEVIN_ORCH_REQUIRE_LATEX_REPORTS` | `true` | Refuse to finish a stage until its LaTeX report builds, and the literature survey until it has written a hypothesis page. |
 | `DEVIN_ORCH_MAX_STAGE_REJECTIONS` | `5` | Times a stage may be sent back before you are asked. |
 | `DEVIN_ORCH_CONFIG_DIR` | `./config` | Settings and prompt changes made in the dashboard. |
 | `DEVIN_ORCH_SERVERS_FILE` | `./servers.json` | Optional remote compute inventory (see `servers.example.json`). |

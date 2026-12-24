@@ -10,6 +10,7 @@ What changed in each version. New work is listed under *Unreleased* until its ve
 - Fixed: while the controller waited, up to five minutes, nobody read the agent's terminal. Agents that woke up meanwhile were blocked and finished stages were noticed late.
 - The controller knows the project's own helper scripts and no longer rejects the critics' audit command.
 - The safety gate takes `truncate` for a dangerous command only where it is one: the SQL statement or the file tool, not a word in a name or an option.
+- Each experiment has a hypothesis page with its research questions and hypotheses, written by the literature survey and kept up to date by later stages. The survey cannot finish without one. Read them in the project's new **Hypotheses** tab.
 
 ## 0.1.0 - 2026-12-23
 

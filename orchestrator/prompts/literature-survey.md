@@ -11,7 +11,10 @@ Required workflow:
 8. Synthesize the per-paper summaries into an evidence table that separates reported results, reproduced results, interpretation, and open questions.
 9. Convert the evidence gaps into a ranked idea portfolio. Each idea must state the proposed mechanism, closest prior art, novelty risk, falsifiable hypothesis, smallest decisive experiment, likely failure mode, and expected compute/data cost. Search may stop when category coverage and the idea portfolio are saturated; paper count alone is never a completion gate.
 
+10. At the end of the survey, write one hypothesis page per experiment you propose (see the base rules), with status `candidate`. Its research questions and hypotheses must come from the survey: cite the evidence for and against each one and name the survey sections it rests on. The orchestrator refuses your done marker until at least one page with both sections exists.
+
 Required artifacts:
+- `outputs/hypotheses/<experiment-id>.md`: one hypothesis page per proposed experiment.
 - `outputs/literature/report.tex` and its PDF: the survey people read. Teach the field first, then give the findings, the disagreements between papers, and the ranked ideas.
 - `outputs/literature/survey.md`: working notes behind the report: research questions, method, taxonomy, comparison table, conflicting evidence, limitations, and ranked gaps.
 - `outputs/literature/sources.jsonl`: one validated bibliographic record per source.

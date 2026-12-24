@@ -21,6 +21,7 @@ The dashboard uses this same API, so anything you can do in the UI you can scrip
 | `POST /assistant/{run}/ask` | Stream an answer about a paper, idea or report. |
 | `POST /assistant/{run}/explain`, `GET /assistant/{run}/explanation?item=` | Write a paper's step-by-step explanation; read the saved one. |
 | `GET /reports`, `GET /reports/{run}/file?path=` | Reports and files. |
+| `GET /sessions/{sid}/hypotheses` | One page per experiment: id, title, status, path, Markdown text, last change. |
 | `GET /usage` | Tokens per project. |
 | `GET /logs/{sid}/agents/{aid}/raw` | Raw terminal transcript. |
 | `GET /logs/{sid}/agents/{aid}/controller` | Controller decisions. |

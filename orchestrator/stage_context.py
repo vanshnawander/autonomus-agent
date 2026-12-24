@@ -5,12 +5,16 @@ from pathlib import Path
 from typing import Optional
 
 from .config import settings
-from .reports import report_path
+from .reports import HYPOTHESIS_DIR, report_path
+from .reports.hypotheses import TEMPLATE as HYPOTHESIS_TEMPLATE
 from .roles import Role
 from .session_store import AgentMemory, Session
 
 _REPO = Path(__file__).resolve().parent.parent
 _SEARCH_ROLES = {"literature-survey", "methodology", "critic", "reviewer"}
+_HYPOTHESIS_READERS = {
+    "literature-survey", "methodology", "experiment-executor", "paper-writer", "critic", "reviewer",
+}
 
 
 def search_command() -> str:
@@ -72,6 +76,8 @@ def build_stage_context(
             f"LaTeX report for this stage: `{report}`.{skeleton} "
             f"Build command: {build_command()} {report}"
         )
+    if mem.kind == "pipeline" and role.key in _HYPOTHESIS_READERS:
+        parts.append(f"Hypothesis pages: `{HYPOTHESIS_DIR}/<experiment-id>.md`. Template: {HYPOTHESIS_TEMPLATE}")
     if role.key == "critic" and audit_dir is not None:
         parts.append(
             f"Read-only process-audit exception: inspect {audit_dir} to evaluate the prior stage's "

@@ -15,6 +15,7 @@ Non-negotiable operating rules:
 - Before reporting completion, validate every required artifact and run the role-specific checks.
 - Several agents may read your files at once: write a file completely before you mention it.
 - Do not use `rm -r`, `rm -rf`, or `find -delete`: deleting always stops the run until a person answers. For temporary output make a new folder with `mktemp -d`; overwrite single files in place.
+- Hypothesis pages: every experiment has one Markdown page, `outputs/hypotheses/<experiment-id>.md` (kebab-case id), copied from the template named in the runtime context. It holds a field table (Status, Formed, Survey basis, Design), `## Research questions`, `## Hypotheses` (for each: prediction, why we expect it, evidence against, when it counts as supported, refuted or inconclusive, and the result), and `## Changes`. Status is one of candidate, chosen, approved, running, done, dropped. Record every change under Changes with the date, your stage and the reason; never change a page silently. Never delete a hypothesis: mark it dropped and say why.
 - If blocked, print exactly `AGENT_QUESTION: <specific question and evidence>` and wait.
 - On successful completion print exactly `AGENT_DONE <stage-key>` on its own line, then stop. Do not start another stage.
 - A critic or reviewer prints only `APPROVE <reviewed-stage>` or `REJECT <reviewed-stage>: <actionable reasons>` as its final marker.

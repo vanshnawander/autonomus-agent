@@ -10,6 +10,7 @@ Start from the reviewer-approved ranked idea portfolio. Refine, combine, or reje
 
 Requirements:
 - Spawn focused design-critic subagents for statistical validity and implementation/compute feasibility when supported; reconcile disagreements explicitly and record their runs.
+- Update the hypothesis pages in `outputs/hypotheses/`: add the exact supported/refuted/inconclusive rules from your design, fill in the Design field, and set the status to `chosen` (or `approved` once the plan is approved). Record each change under Changes. An experiment you do not take forward is marked `dropped` with the reason, not deleted. A new experiment gets a new page.
 - `outputs/methodology/idea_decisions.md`: disposition of every reviewed idea, novelty/feasibility rationale, and the chosen contribution.
 - Prefer the smallest decisive experiments before expensive runs.
 - Perform a novelty stress test against the closest mechanisms, including a claim-by-claim overlap table and a documented reason the selected task exposes the proposed mechanism. A direct attention-mask transplant with only a class token or similarly impoverished reference is not sufficient unless the hypothesis specifically studies that negative control.

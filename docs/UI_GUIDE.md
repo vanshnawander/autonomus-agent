@@ -93,6 +93,7 @@ The banner says in one sentence what is happening and offers the action that fit
 | Tab | Contents |
 |---|---|
 | **Overview** | The pipeline: each stage with its work, critic and acceptance steps. A linked step opens the report it produced. "Sent back 2×" means reviewers rejected the stage twice; hover to read the latest reason. Below it, the latest reports and the project's agents. |
+| **Hypotheses** | One page per experiment: its research questions and hypotheses, where it stands (candidate, chosen, approved, running, done or dropped), and when it last changed. The literature survey writes these pages when it proposes experiments; later stages update them. See [Hypothesis pages](results.md#hypothesis-pages). |
 | **Library** | Everything the project produced, by stage, with a reading order for each idea. See [Library](#library). |
 | **Reports** | The project's reports by stage, next to a large reader. |
 | **Files** | Everything in `outputs/` and `experiments/`, with previews of text, Markdown, JSON, CSV, LaTeX and PDF files. |

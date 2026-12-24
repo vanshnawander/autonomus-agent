@@ -326,6 +326,22 @@ export interface ArtifactFile {
   updated_at: number;
 }
 
+/** Where an experiment's hypotheses stand; `unknown` when the page has no Status row. */
+export type HypothesisStatus = "candidate" | "chosen" | "approved" | "running" | "done" | "dropped" | "unknown";
+
+/** One experiment's page: research questions and hypotheses, from outputs/hypotheses/<id>.md. */
+export interface HypothesisPage {
+  /** Experiment id: the file name without .md. */
+  id: string;
+  title: string;
+  /** Usually a HypothesisStatus, but agents write it by hand. */
+  status: string;
+  /** Relative to the workspace. */
+  path: string;
+  markdown: string;
+  updated_at: number;
+}
+
 // ---------------------------------------------------------------- library
 
 export interface Paper {

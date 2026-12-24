@@ -6,6 +6,7 @@ Every run has two folders. Nothing is overwritten: retries get new numbered atte
 runs/<workspace>/            ← the research itself
   PROJECT_BRIEF.md
   outputs/literature/        report.pdf, sources, search log, per-paper notes, ideas
+  outputs/hypotheses/        one page per experiment: research questions, hypotheses, status
   outputs/methodology/       report.pdf, plan, experiment manifest
   outputs/experiments/       report.pdf
   outputs/critiques/<stage>/ report.pdf from the critic
@@ -35,6 +36,19 @@ python orchestrator/build_report.py runs/<workspace>/outputs/literature/report.t
 ~~~
 
 Builds run without shell access and can only read and write inside the report's own folder.
+
+## Hypothesis pages
+
+Each experiment has its own page, `outputs/hypotheses/<experiment-id>.md`, so you can follow what is being tested from the first idea to the result. The template is `report_template/hypothesis.md`. A page lists the research questions, then each hypothesis with its prediction, the evidence for and against it, what would count as support or refutation, and the result.
+
+| Stage | What it does to the pages |
+|---|---|
+| Literature survey | Writes one page per proposed experiment at the end of the survey, status *candidate*. The stage cannot finish until at least one page with research questions and hypotheses exists. |
+| Methodology | Adds exact decision rules and sets the status to *chosen* or *approved*. |
+| Experiments | Sets *running* and *done*, and fills in each result with a link to the run that shows it. |
+| Paper | Reports every hypothesis, including refuted and dropped ones. |
+
+Critics and reviewers check the pages against the stage report. Every change is listed under **Changes** with the date, stage and reason. Hypotheses are never deleted; one that is given up is marked *dropped* with the reason. The check on the survey is switched off together with the report check (`DEVIN_ORCH_REQUIRE_LATEX_REPORTS`). Read the pages in the project's **Hypotheses** tab.
 
 ## Resuming after a restart
 

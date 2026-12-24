@@ -9,7 +9,7 @@ import { LibraryBrowser } from "@/features/library/LibraryBrowser";
 import { FilesBrowser } from "@/features/reports/FilesBrowser";
 import { ReportBrowser } from "@/features/reports/ReportBrowser";
 import { byNewest, byStage } from "@/features/reports/reportMeta";
-import { useProjectReports } from "@/features/reports/useReports";
+import { useProjectHypotheses, useProjectReports } from "@/features/reports/useReports";
 import { useHandoffs, useRecordedEvents, useSession } from "@/hooks/sessions";
 import { useSessionEvents } from "@/hooks/streams";
 import { useProjectActions } from "@/hooks/useProjectActions";
@@ -18,13 +18,14 @@ import { roleLabel } from "@/lib/format";
 import { buildPipeline } from "@/lib/pipeline";
 import type { SessionResponse } from "@/lib/types";
 import { ActivityTimeline } from "./ActivityTimeline";
+import { HypothesesTab } from "./HypothesesTab";
 import { OverviewTab } from "./OverviewTab";
 import { ProjectUsageTab } from "@/features/usage/ProjectUsageTab";
 import { ProjectSettingsTab } from "./ProjectSettingsTab";
 import { bannerFor, focusAgent, mergeEvents } from "./projectState";
 
-type TabId = "overview" | "library" | "reports" | "files" | "terminal" | "activity" | "usage" | "settings";
-const TAB_IDS: TabId[] = ["overview", "library", "reports", "files", "terminal", "activity", "usage", "settings"];
+type TabId = "overview" | "hypotheses" | "library" | "reports" | "files" | "terminal" | "activity" | "usage" | "settings";
+const TAB_IDS: TabId[] = ["overview", "hypotheses", "library", "reports", "files", "terminal", "activity", "usage", "settings"];
 
 export function ProjectPage() {
   const { sid = "" } = useParams();
@@ -46,6 +47,7 @@ function Project({ sid, session }: { sid: string; session: SessionResponse }) {
   const recorded = useRecordedEvents(sid, 500);
   const handoffs = useHandoffs(sid);
   const reports = useProjectReports(sid);
+  const hypotheses = useProjectHypotheses(sid);
   const [params, setParams] = useSearchParams();
 
   const tab = TAB_IDS.find((id) => id === params.get("tab")) ?? "overview";
@@ -78,6 +80,11 @@ function Project({ sid, session }: { sid: string; session: SessionResponse }) {
 
   const tabs: TabDef<TabId>[] = [
     { id: "overview", label: "Overview" },
+    {
+      id: "hypotheses",
+      label: "Hypotheses",
+      badge: !!hypotheses.data?.length && <span className="tab-count">{hypotheses.data.length}</span>,
+    },
     { id: "library", label: "Library" },
     { id: "reports", label: "Reports", badge: reportList.length > 0 && <span className="tab-count">{reportList.length}</span> },
     { id: "files", label: "Files" },
@@ -88,7 +95,7 @@ function Project({ sid, session }: { sid: string; session: SessionResponse }) {
   ];
 
   return (
-    <div className={`page ${["library", "reports", "files"].includes(tab) ? "page-wide" : ""}`}>
+    <div className={`page ${["hypotheses", "library", "reports", "files"].includes(tab) ? "page-wide" : ""}`}>
       <PageHeader
         title={sid}
         crumbs={[{ label: "Projects", to: "/projects" }]}
@@ -134,6 +141,18 @@ function Project({ sid, session }: { sid: string; session: SessionResponse }) {
         {tab === "overview" && (
           <OverviewTab sid={sid} session={session} agents={agents} stages={stages} reports={reportList} onAllReports={() => open("reports")} />
         )}
+        {tab === "hypotheses" &&
+          (hypotheses.error && !hypotheses.data ? (
+            <LoadError what="hypothesis pages" error={hypotheses.error} onRetry={hypotheses.refresh} />
+          ) : hypotheses.loading ? (
+            <Spinner label="Loading hypothesis pages…" />
+          ) : (
+            <HypothesesTab
+              pages={hypotheses.data ?? []}
+              selected={params.get("experiment")}
+              onSelect={(id) => open("hypotheses", id ? { experiment: id } : {})}
+            />
+          ))}
         {tab === "library" && (
           <LibraryBrowser
             run={run}
