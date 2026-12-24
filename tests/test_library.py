@@ -115,3 +115,17 @@ def test_known_heading_styles(heading: str, title: str) -> None:
 def test_summary_falls_back_to_the_abstract() -> None:
     assert note_summary("# T\n\n## Abstract (extracted)\n\nWe study x.\n") == "We study x."
     assert note_summary("# T\n\nNothing here") is None
+
+
+def test_pdfs_in_one_folder_per_paper_are_found(tmp_path: Path) -> None:
+    from orchestrator.library.papers import find_pdfs
+
+    folder = tmp_path / "outputs" / "literature" / "pdf"
+    (folder / "2510.25741").mkdir(parents=True)
+    (folder / "2510.25741" / "paper.pdf").write_bytes(b"%PDF-1.4")
+    (folder / "empty").mkdir()
+    (folder / "1406.6247v1.pdf").write_bytes(b"%PDF-1.4")
+    found = find_pdfs(tmp_path)
+    assert found["2510.25741"].name == "paper.pdf"
+    assert found["1406.6247"].name == "1406.6247v1.pdf"
+    assert "empty" not in found

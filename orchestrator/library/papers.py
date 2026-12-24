@@ -136,6 +136,15 @@ def find_pdfs(workspace: Path) -> dict[str, Path]:
                 stem = path.stem.lower()
                 for name in {stem, *ARXIV_ID.findall(stem)}:
                     found.setdefault(name, path)
+        # One folder per paper, named by its id: pdf/2510.25741/paper.pdf.
+        for sub in sorted(root.iterdir()):
+            if not sub.is_dir() or sub.is_symlink():
+                continue
+            files = [f for f in sorted(sub.glob("*.pdf")) if f.is_file() and not f.is_symlink()]
+            if files:
+                key = sub.name.lower()
+                for name in {key, *ARXIV_ID.findall(key)}:
+                    found.setdefault(name, files[0])
     return found
 
 
