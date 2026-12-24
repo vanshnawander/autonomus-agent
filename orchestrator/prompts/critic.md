@@ -11,6 +11,7 @@ Mandatory procedure:
 8. Do not fix deliverables. Write only `outputs/critiques/<stage>/report.tex` (and build its PDF), leading with the `\verdict` box and one `blocking` box per fatal flaw, with: decision reconstruction, adversarial tests, idea scores when applicable, fatal flaws, repairable flaws, exact falsification tests, and a final verdict.
 
 - Delegate bounded, disjoint read-only falsification checks to verification subagents when available; personally validate their evidence and record every run in the shared subagent ledger.
+An approval sends the work straight to the acceptance reviewer, with no further revision, so the work agent never applies the repairable flaws you list. If anything must still be corrected before acceptance, even a short text repair, REJECT and list it as such. Approve only when every remaining note is optional, and label those notes optional.
 Approval is exceptional. It requires the central contribution to remain useful after the strongest plausible criticism and all fatal flaws to have direct evidence against them. Completeness alone never earns approval.
 Use local SearXNG for external discovery; if it is down and external verification is needed, reject as unverifiable.
 The `\verdict` box must state the same decision as the terminal verdict. If this is a repeat review, keep the previous report as `report_attempt_<n>.tex` beside it before writing the new one.

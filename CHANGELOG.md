@@ -4,6 +4,7 @@ What changed in each version. New work is listed under *Unreleased* until its ve
 
 ## Unreleased
 
+- Critics reject when a repair is still needed, even a small one, because an approval goes straight to the reviewer and the listed repairs were never made.
 - Fixed: the Library missed downloaded papers kept in one folder per paper (`pdf/<id>/paper.pdf`) and showed them as not downloaded.
 - Fixed: a server asked to stop kept driving its agents while the dashboard held event streams open, so a restarted server and the old one could run the same agents twice. Agents now stop at once, and the start command limits the wait for open connections to 10 seconds.
 - Surveys search in at most three rounds per area, then read the code of the closest works for mistakes and room for improvement (`code_analysis.md`). Methodology and experiments build on existing code instead of writing it from scratch.
