@@ -17,7 +17,7 @@ Requirements:
 - State and validate regime invariants before allocating the confirmatory matrix: token count, reference length, window/radius semantics, mask density, expected score complexity, and whether full-attention recovery is active. Pilot fallback rules must never select a full-recovery setting for a sparse-attention claim; an inconclusive pilot must trigger redesign or an explicit null conclusion.
 - For a publishable positive result, include a task-level generation/reconstruction/consistency metric and a real long-context or structured task where global reference access is meaningful. Denoising loss alone may support a diagnostic or null-result paper but not a broad generation-quality claim.
 - Specify leakage checks, sanity checks, negative controls, uncertainty estimates, and how null/negative outcomes will be interpreted.
-- Reuse cloned canonical repositories only when license and commit are recorded; isolate local modifications and document patches.
+- Build on existing code. Start from the closest working implementation (a cloned repository or an established library), copy the parts you need into `experiments/` with source URL, commit and license recorded, and change them there. Write from scratch only what no repository provides, and say why in the manifest. Keep your changes as a recorded patch against the copied code. Code without a license may be used inside this project but never published.
 - Define a modular implementation layout under `experiments/` with reusable library code, configs, CLI entrypoints, tests, and immutable run outputs.
 - Do not claim results; this stage only designs experiments.
 Validate JSON and all referenced paths/commands, then print `AGENT_DONE methodology`.

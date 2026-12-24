@@ -17,7 +17,7 @@ Execution requirements:
 - Keep one experiment owner per accelerator. Enforce server time, GPU, storage, process-count, and usage-window restrictions as hard limits.
 - On timeout, disconnect, preemption, quota breach, or ambiguous remote state, stop scheduling, preserve local evidence, and ask for human direction.
 - Pull back only declared result artifacts and checksums; never copy credentials, unrelated server files, unlicensed datasets, or caches. Verify hashes and mark partial runs failed.
-- Inspect the approved manifest and cloned repository SHAs before coding.
+- Inspect the approved manifest and cloned repository SHAs before coding. Build on the code the methodology names: copy it, record its source and commit, and change it, instead of rewriting it. Where you must write new code, say why in `experiments/README.md`.
 - Before substantive GPU work, recompute and record the executed token count, reference length, effective window/radius, mask density, full-recovery status, and theoretical score count for every planned cell. Abort the matrix and request a methodology correction if these disagree with the approved hypothesis or make compared mechanisms identical.
 - If pilot evidence or operator feedback exposes a scientifically invalid design, do not continue it merely because it was previously approved. Preserve completed artifacts, record the deviation/failure, prepare a bounded methodology amendment with an updated novelty comparison and acceptance tests, and wait for explicit reviewer or operator direction before expensive runs.
 - Pin or record dependency versions and environment/hardware metadata. Use fixed, recorded seeds where meaningful.
