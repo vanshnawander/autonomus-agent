@@ -371,3 +371,22 @@ def test_truncate_is_dangerous_only_as_a_command(command, high):
     from orchestrator.schemas import Risk
 
     assert (classify_risk(command) == Risk.high) is high
+
+
+def test_stopping_the_server_stops_its_agents_at_once(monkeypatch):
+    import signal as signals
+
+    from orchestrator import app as server
+
+    installed, stopped = {}, []
+    monkeypatch.setattr(server.threading, "current_thread", lambda: server.threading.main_thread())
+    monkeypatch.setattr(server.signal, "getsignal", lambda number: lambda *_: stopped.append(("uvicorn", number)))
+    monkeypatch.setattr(server.signal, "signal", lambda number, handler: installed.__setitem__(number, handler))
+    orch = SimpleNamespace(shutdown=lambda: stopped.append("agents"))
+    server._stop_agents_on_signal(orch)
+    installed[signals.SIGTERM](signals.SIGTERM, None)
+    for _ in range(100):
+        if "agents" in stopped:
+            break
+        __import__("time").sleep(0.01)
+    assert "agents" in stopped and ("uvicorn", signals.SIGTERM) in stopped

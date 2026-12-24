@@ -4,6 +4,7 @@ What changed in each version. New work is listed under *Unreleased* until its ve
 
 ## Unreleased
 
+- Fixed: a server asked to stop kept driving its agents while the dashboard held event streams open, so a restarted server and the old one could run the same agents twice. Agents now stop at once, and the start command limits the wait for open connections to 10 seconds.
 - Surveys search in at most three rounds per area, then read the code of the closest works for mistakes and room for improvement (`code_analysis.md`). Methodology and experiments build on existing code instead of writing it from scratch.
 - The fans of an MSI laptop run at full speed while a run uses its GPU, and return to automatic a minute after. Needs `scripts/setup_fan_control.sh` once; the switch is under **Settings > This machine**.
 - Critics have a command that lists the risky commands agents ran, so their audit no longer waits for an approval.

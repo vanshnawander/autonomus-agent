@@ -6,6 +6,8 @@ admin, events, logs, system). Interactive API docs are at ``/docs``.
 from __future__ import annotations
 
 import logging
+import signal
+import threading
 from contextlib import asynccontextmanager
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -73,6 +75,30 @@ def _guard_origin(app: FastAPI) -> None:
         return await call_next(request)
 
 
+def _stop_agents_on_signal(orch: Orchestrator) -> None:
+    """Stop the agents as soon as the server is told to stop.
+
+    Uvicorn first waits for open connections to close, and the dashboard keeps
+    event streams open, so a server asked to stop could keep driving its agents
+    for a long time while a new server drove the same runs. The server's own
+    handler still runs afterwards.
+    """
+    if threading.current_thread() is not threading.main_thread():
+        return  # tests run the app in a thread, where signals cannot be set
+    for signum in (signal.SIGTERM, signal.SIGINT):
+        previous = signal.getsignal(signum)
+
+        def handler(number, frame, previous=previous):
+            threading.Thread(target=orch.shutdown, name="stop-agents", daemon=True).start()
+            if callable(previous):
+                previous(number, frame)
+
+        try:
+            signal.signal(signum, handler)
+        except (ValueError, OSError):
+            return
+
+
 def build_app() -> FastAPI:
     recorder = Recorder()
     pty_manager = PTYManager()
@@ -85,6 +111,7 @@ def build_app() -> FastAPI:
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
         fan.start()
+        _stop_agents_on_signal(orch)
         yield
         orch.shutdown()
         fan.stop()
@@ -110,7 +137,8 @@ app = build_app()
 def main() -> None:
     import uvicorn
 
-    uvicorn.run(app, host=settings.host, port=settings.port, log_level="info")
+    # Open event streams must not keep a stopping server alive.
+    uvicorn.run(app, host=settings.host, port=settings.port, log_level="info", timeout_graceful_shutdown=10)
 
 
 if __name__ == "__main__":

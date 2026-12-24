@@ -19,7 +19,7 @@ Everything in the system can be started, watched and controlled from the dashboa
 ~~~bash
 cd dashboard && npm install && npm run build && cd ..
 conda run --no-capture-output -n research-agents \
-  python -m uvicorn orchestrator.app:app --host 127.0.0.1 --port 8765
+  python -m uvicorn orchestrator.app:app --host 127.0.0.1 --port 8765 --timeout-graceful-shutdown 10
 ~~~
 
 Open **http://127.0.0.1:8765/**. After rebuilding the dashboard, reload the page. If a page says that the server can't show something yet, the server is older than the dashboard: restart it.

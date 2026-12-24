@@ -63,7 +63,7 @@ conda run -n research-agents python -m pip install -r requirements.txt
 cd dashboard && npm install && npm run build && cd ..
 cp .env.example .env        # then add your keys; never commit this file
 conda run --no-capture-output -n research-agents \
-  python -m uvicorn orchestrator.app:app --host 127.0.0.1 --port 8765
+  python -m uvicorn orchestrator.app:app --host 127.0.0.1 --port 8765 --timeout-graceful-shutdown 10
 ~~~
 
 Open **http://127.0.0.1:8765/** and click **New project**. Step by step: [Getting started](docs/getting-started.md).

@@ -35,7 +35,7 @@ Then edit `.env`:
 
 ~~~bash
 conda run --no-capture-output -n research-agents \
-  python -m uvicorn orchestrator.app:app --host 127.0.0.1 --port 8765
+  python -m uvicorn orchestrator.app:app --host 127.0.0.1 --port 8765 --timeout-graceful-shutdown 10
 ~~~
 
 Open **http://127.0.0.1:8765/**. The dashboard says whether everything is ready. If not, **Setup** lists what to fix.

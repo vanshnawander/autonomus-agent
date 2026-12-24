@@ -45,7 +45,7 @@ Build the dashboard before FastAPI:
 cd dashboard && npm install && npm run build && cd ..
 conda run -n research-agents scripts/check.sh
 conda run --no-capture-output -n research-agents \
-  python -m uvicorn orchestrator.app:app --host 127.0.0.1 --port 8765
+  python -m uvicorn orchestrator.app:app --host 127.0.0.1 --port 8765 --timeout-graceful-shutdown 10
 ~~~
 
 Open http://127.0.0.1:8765/. Use --reload only for development because reload stops in-memory sessions.
