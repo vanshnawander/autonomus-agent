@@ -692,6 +692,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#laptop-fans" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Laptop Fans
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#evidence-and-search" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -997,6 +1008,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#laptop-fans" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Laptop Fans
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#evidence-and-search" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1108,7 +1130,7 @@ SEARXNG_URL=http://127.0.0.1:8080
 <div class="highlight"><pre><span></span><code><span class="nb">cd</span><span class="w"> </span>dashboard<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>npm<span class="w"> </span>install<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>npm<span class="w"> </span>run<span class="w"> </span>build<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">cd</span><span class="w"> </span>..
 conda<span class="w"> </span>run<span class="w"> </span>-n<span class="w"> </span>research-agents<span class="w"> </span>scripts/check.sh
 conda<span class="w"> </span>run<span class="w"> </span>--no-capture-output<span class="w"> </span>-n<span class="w"> </span>research-agents<span class="w"> </span><span class="se">\</span>
-<span class="w">  </span>python<span class="w"> </span>-m<span class="w"> </span>uvicorn<span class="w"> </span>orchestrator.app:app<span class="w"> </span>--host<span class="w"> </span><span class="m">127</span>.0.0.1<span class="w"> </span>--port<span class="w"> </span><span class="m">8765</span>
+<span class="w">  </span>python<span class="w"> </span>-m<span class="w"> </span>uvicorn<span class="w"> </span>orchestrator.app:app<span class="w"> </span>--host<span class="w"> </span><span class="m">127</span>.0.0.1<span class="w"> </span>--port<span class="w"> </span><span class="m">8765</span><span class="w"> </span>--timeout-graceful-shutdown<span class="w"> </span><span class="m">10</span>
 </code></pre></div>
 <p>Open http://127.0.0.1:8765/. Use --reload only for development because reload stops in-memory sessions.</p>
 <h2 id="start-a-project">Start A Project<a class="headerlink" href="#start-a-project" title="Permanent link">&para;</a></h2>
@@ -1135,6 +1157,17 @@ conda<span class="w"> </span>run<span class="w"> </span>--no-capture-output<span
 <li>Restart only after confirming a process exited or cannot recover.</li>
 </ul>
 <p>Normal paper retrieval and project-local commands may proceed in autonomous mode when classified below high risk. The controller waits while work progresses.</p>
+<h2 id="laptop-fans">Laptop Fans<a class="headerlink" href="#laptop-fans" title="Permanent link">&para;</a></h2>
+<p>On an MSI laptop the server can run the fans at full speed (Cooler Boost) while a run uses the local GPU, and hand them back to the laptop a minute after the last GPU process ends. Set it up once:</p>
+<div class="highlight"><pre><span></span><code>sudo<span class="w"> </span>scripts/setup_fan_control.sh<span class="w">          </span><span class="c1"># installs a driver, then asks you to reboot</span>
+scripts/setup_fan_control.sh<span class="w"> </span>--check<span class="w">       </span><span class="c1"># after the reboot</span>
+</code></pre></div>
+<p>The script installs the open-source <a href="https://github.com/BeardOverflow/msi-ec">msi-ec</a> driver at a fixed version and lets your user write the fan switch, nothing else. The driver refuses to load on firmware it doesn't know. With Secure Boot on, the script asks for a password that you type once in the blue screen of the next start.</p>
+<ul>
+<li>Turn it off under <strong>Settings &gt; This machine</strong>, or undo everything with <code>sudo scripts/setup_fan_control.sh --remove</code>.</li>
+<li>Only programs started from a run folder count, not games or your other work.</li>
+<li>If you turn the fans on or off yourself, the server leaves your choice alone.</li>
+</ul>
 <h2 id="evidence-and-search">Evidence And Search<a class="headerlink" href="#evidence-and-search" title="Permanent link">&para;</a></h2>
 <p>Use <code>python orchestrator/searxng.py '&lt;query&gt;' --url "$SEARXNG_URL" --output outputs/literature/search_log.jsonl</code> for discovery and retain raw queries and decisions. Direct retrieval of a primary source discovered there is allowed when its URL and retrieval command are logged. Search snippets are not evidence.</p>
 <p>For remote experiments, copy <code>servers.example.json</code> to private <code>servers.json</code>, set mode 0600, and use only <code>python orchestrator/server_inventory.py --file servers.json inspect</code> and <code>... run &lt;server&gt; -- &lt;command&gt;</code>. The experiment agent must not invoke SSH tools directly.</p>

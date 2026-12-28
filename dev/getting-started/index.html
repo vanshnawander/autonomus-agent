@@ -1039,7 +1039,7 @@
 <p><code>.env</code> is private, so never commit it.</p>
 <h2 id="4-start">4. Start<a class="headerlink" href="#4-start" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code>conda<span class="w"> </span>run<span class="w"> </span>--no-capture-output<span class="w"> </span>-n<span class="w"> </span>research-agents<span class="w"> </span><span class="se">\</span>
-<span class="w">  </span>python<span class="w"> </span>-m<span class="w"> </span>uvicorn<span class="w"> </span>orchestrator.app:app<span class="w"> </span>--host<span class="w"> </span><span class="m">127</span>.0.0.1<span class="w"> </span>--port<span class="w"> </span><span class="m">8765</span>
+<span class="w">  </span>python<span class="w"> </span>-m<span class="w"> </span>uvicorn<span class="w"> </span>orchestrator.app:app<span class="w"> </span>--host<span class="w"> </span><span class="m">127</span>.0.0.1<span class="w"> </span>--port<span class="w"> </span><span class="m">8765</span><span class="w"> </span>--timeout-graceful-shutdown<span class="w"> </span><span class="m">10</span>
 </code></pre></div>
 <p>Open <strong>http://127.0.0.1:8765/</strong>. The dashboard says whether everything is ready. If not, <strong>Setup</strong> lists what to fix.</p>
 <blockquote>
@@ -1078,6 +1078,7 @@ curl<span class="w"> </span>-s<span class="w"> </span>http://127.0.0.1:8765/agen
 </tbody>
 </table>
 <p>The brief is written to the workspace before any agent starts. A workspace that already has a <em>different</em> brief is refused, never overwritten.</p>
+<p><img alt="The Agents step: one CLI for the project, or a different one per agent" src="../assets/agent-clis.png" /></p>
 <p>Next: the <a href="../UI_GUIDE/">dashboard guide</a>.</p>
 <h2 id="try-it-without-agents">Try it without agents<a class="headerlink" href="#try-it-without-agents" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code>conda<span class="w"> </span>run<span class="w"> </span>--no-capture-output<span class="w"> </span>-n<span class="w"> </span>research-agents<span class="w"> </span>python<span class="w"> </span>docs/demo/serve.py

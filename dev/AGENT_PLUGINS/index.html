@@ -659,6 +659,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#antigravity-cli" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Antigravity CLI
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#known-limits" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -954,6 +965,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#antigravity-cli" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Antigravity CLI
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#known-limits" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1039,6 +1061,14 @@
 <td>rollout file</td>
 </tr>
 <tr>
+<td>Antigravity CLI</td>
+<td><code>antigravity</code></td>
+<td><code>agy --mode accept-edits --prompt-interactive &lt;prompt&gt;</code></td>
+<td><code>--conversation &lt;id&gt;</code></td>
+<td>newest file in <code>~/.gemini/antigravity-cli/conversations</code></td>
+<td>that conversation file</td>
+</tr>
+<tr>
 <td>Claude Code</td>
 <td><code>claude-code</code></td>
 <td><code>claude --session-id &lt;uuid&gt; --permission-mode acceptEdits -- &lt;prompt&gt;</code></td>
@@ -1048,8 +1078,9 @@
 </tr>
 </tbody>
 </table>
-<p>Verified against Devin 3000.11, OpenCode 2.4 (1.x is still supported: the adapter detects the installed major version), Codex 0.164, and Claude Code 2.1.</p>
+<p>Verified against Antigravity CLI 1.6, Devin 3000.11, OpenCode 2.4 (1.x is still supported: the adapter detects the installed major version), Codex 0.164, and Claude Code 2.1.</p>
 <h2 id="choosing-a-cli">Choosing a CLI<a class="headerlink" href="#choosing-a-cli" title="Permanent link">&para;</a></h2>
+<p><img alt="The Agents step of the new-project form" src="../assets/agent-clis.png" /></p>
 <ul>
 <li>Default for every agent: <code>DEVIN_ORCH_AGENT_CLI=codex</code> (default <code>claude-code</code>).</li>
 <li>Per session: <code>"agent_cli": "codex"</code> in <code>POST /sessions</code>, or the CLI picker in the new-session wizard.</li>
@@ -1068,6 +1099,7 @@ DEVIN_ORCH_OPENCODE_COMMAND=/opt/opencode/bin/opencode
 <p>Devin keeps its existing <code>DEVIN_ORCH_DEVIN_COMMAND</code>, <code>DEVIN_ORCH_DEVIN_MODEL</code>, and <code>DEVIN_ORCH_DEVIN_EXTRA_ARGS</code>.</p>
 <p>Extra args can add flags but cannot remove the approval boundary: adapters drop permission-bypass flags such as <code>--dangerously-skip-permissions</code>, <code>--dangerously-bypass-approvals-and-sandbox</code>, <code>-p/--print</code>, Devin's <code>--permission-mode</code>, and OpenCode's <code>--auto</code> and <code>--server</code>.</p>
 <h2 id="behaviour-that-is-handled-for-you">Behaviour that is handled for you<a class="headerlink" href="#behaviour-that-is-handled-for-you" title="Permanent link">&para;</a></h2>
+<p><img alt="An agent's permission menu, the adapter, the safety gate and the controller, then approval or you" src="../assets/approval-flow.svg" /></p>
 <ul>
 <li><strong>First-run dialogs.</strong> Claude Code and Codex ask whether to trust each new folder; Claude's default answer is "No, exit". The adapter answers trust dialogs deterministically, only for workspaces under <code>DEVIN_ORCH_WORKSPACE_ROOT</code>, and records an <code>adapter_startup_action</code> event and audit entry. Codex's self-update prompt, whose default option pipes an installer into <code>sh</code>, is always skipped with Escape.</li>
 <li><strong>Approval menus.</strong> Each adapter recognises its CLI's tool-approval menu. The controller may confirm only a highlighted one-time approval; "don't ask again" / "allow always" options are never confirmed. Approval requests shown to humans include the menu text.</li>
@@ -1092,6 +1124,14 @@ DEVIN_ORCH_OPENCODE_MODEL=openrouter/nvidia/nemotron-3-ultra-550b-a55b:free
 DEVIN_ORCH_LLM_MODEL=nvidia/nemotron-3-ultra-550b-a55b:free   # controller
 </code></pre></div>
 <p>Free models are rate-limited and can take a minute or more per reply; the run waits rather than failing. Free model ids change often, so check the list before relying on one.</p>
+<h2 id="antigravity-cli">Antigravity CLI<a class="headerlink" href="#antigravity-cli" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Alias <code>agy</code>. Models come from <code>agy models</code>; set one with <code>DEVIN_ORCH_ANTIGRAVITY_MODEL</code>. Some are unavailable for an account: <code>agy -p hi --model &lt;id&gt;</code> shows whether one works. <code>gemini-4-hydrogen-low</code> answered when <code>gemini-helium-high</code> kept retrying "Model unavailable".</li>
+<li>Mode is <code>accept-edits</code>; shell commands ask. <code>--dangerously-skip-permissions</code>, <code>--mode auto</code>, print mode and remote-control flags in extra args are dropped.</li>
+<li>The folder-trust dialog is answered like the others, but the CLI leaves it on screen afterwards, so the adapter ignores it once the banner is drawn below it.</li>
+<li>A stalled model (<code>Model unavailable (attempt n/9)</code>) pauses the agent as <strong>Needs you</strong>. The <code>Sign-in update needed</code> warning alone does not.</li>
+<li>The conversation id is taken from the newest conversation file, so two Antigravity agents started within seconds of each other can be given the same id.</li>
+</ul>
 <h2 id="known-limits">Known limits<a class="headerlink" href="#known-limits" title="Permanent link">&para;</a></h2>
 <ul>
 <li>OpenCode highlights the selected permission button with colour only, which is lost in screen rendering. The adapter assumes the default "Allow once" selection.</li>

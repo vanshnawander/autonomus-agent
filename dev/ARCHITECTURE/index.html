@@ -1144,20 +1144,10 @@
 
 <h1 id="architecture">Architecture<a class="headerlink" href="#architecture" title="Permanent link">&para;</a></h1>
 <h2 id="system-boundary">System Boundary<a class="headerlink" href="#system-boundary" title="Permanent link">&para;</a></h2>
-<p>The service coordinates CLI coding agents (Devin, OpenCode, Codex, Claude Code, or a plugin) through pseudo-terminals. Each role receives a project-local brief and writes durable artifacts. The controller observes terminal state and returns one structured action; the safety gate decides whether it may execute.</p>
-<div class="highlight"><pre><span></span><code>Dashboard / REST API
-        |
-        v
-FastAPI -&gt; SessionStore -&gt; Orchestrator control loop
-                             |             |
-                             v             v
-                      OpenRouter       SafetyGate
-                      controller           |
-                              \           /
-                             agent CLI PTY session
-                                      |
-                         workspace + recorder
-</code></pre></div>
+<p>The service coordinates CLI coding agents (Claude Code, Codex, OpenCode, Antigravity, Devin, or a plugin) through pseudo-terminals. Each role receives a project-local brief and writes durable artifacts. The controller observes terminal state and returns one structured action; the safety gate decides whether it may execute.</p>
+<p><img alt="Dashboard, orchestrator, controller, safety gate and agent CLIs" src="../assets/architecture.svg" /></p>
+<p>Every permission menu an agent shows takes the same path:</p>
+<p><img alt="An agent's permission menu, the adapter, the safety gate and the controller, then approval or you" src="../assets/approval-flow.svg" /></p>
 <h2 id="code-map">Code Map<a class="headerlink" href="#code-map" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code>orchestrator/
   app.py                 wires services, serves the dashboard, refuses cross-site writes
@@ -1426,7 +1416,7 @@ paper-writer -&gt; critic -&gt; reviewer
 <tr>
 <td>DEVIN_ORCH_AGENT_CLI</td>
 <td>claude-code</td>
-<td>Default CLI: claude-code, codex, opencode, devin</td>
+<td>Default CLI: claude-code, codex, opencode, antigravity, devin</td>
 </tr>
 <tr>
 <td>DEVIN_ORCH_REQUIRE_LATEX_REPORTS</td>

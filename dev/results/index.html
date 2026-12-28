@@ -466,6 +466,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#hypothesis-pages" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Hypothesis pages
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#resuming-after-a-restart" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -843,6 +854,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#hypothesis-pages" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Hypothesis pages
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#resuming-after-a-restart" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -883,6 +905,7 @@
 <div class="highlight"><pre><span></span><code>runs/&lt;workspace&gt;/            ← the research itself
   PROJECT_BRIEF.md
   outputs/literature/        report.pdf, sources, search log, per-paper notes, ideas
+  outputs/hypotheses/        one page per experiment: research questions, hypotheses, status
   outputs/methodology/       report.pdf, plan, experiment manifest
   outputs/experiments/       report.pdf
   outputs/critiques/&lt;stage&gt;/ report.pdf from the critic
@@ -895,7 +918,7 @@ logs/&lt;run-id&gt;/               ← the audit trail
   manifest.json              stage, agents, CLIs, models, approval mode, brief hash
   events.jsonl               everything that happened, in order
   handoffs.jsonl             stage transitions and rejections
-  traces/&lt;agent&gt;/            each CLI's own transcript (Devin, Claude Code, Codex, OpenCode)
+  traces/&lt;agent&gt;/            each CLI's own transcript (Claude Code, Codex, OpenCode, Antigravity, Devin)
   agents/&lt;agent&gt;/sessions/&lt;attempt&gt;/
     raw.pty.log              exact terminal output
     screen_snapshots.jsonl   what the controller saw
@@ -907,6 +930,35 @@ logs/&lt;run-id&gt;/               ← the audit trail
 <div class="highlight"><pre><span></span><code>python<span class="w"> </span>orchestrator/build_report.py<span class="w"> </span>runs/&lt;workspace&gt;/outputs/literature/report.tex
 </code></pre></div>
 <p>Builds run without shell access and can only read and write inside the report's own folder.</p>
+<h2 id="hypothesis-pages">Hypothesis pages<a class="headerlink" href="#hypothesis-pages" title="Permanent link">&para;</a></h2>
+<p>Each experiment has its own page, <code>outputs/hypotheses/&lt;experiment-id&gt;.md</code>, so you can follow what is being tested from the first idea to the result. The template is <code>report_template/hypothesis.md</code>. A page lists the research questions, then each hypothesis with its prediction, the evidence for and against it, what would count as support or refutation, and the result.</p>
+<table>
+<thead>
+<tr>
+<th>Stage</th>
+<th>What it does to the pages</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Literature survey</td>
+<td>Writes one page per proposed experiment at the end of the survey, status <em>candidate</em>. The stage cannot finish until at least one page with research questions and hypotheses exists.</td>
+</tr>
+<tr>
+<td>Methodology</td>
+<td>Adds exact decision rules and sets the status to <em>chosen</em> or <em>approved</em>.</td>
+</tr>
+<tr>
+<td>Experiments</td>
+<td>Sets <em>running</em> and <em>done</em>, and fills in each result with a link to the run that shows it.</td>
+</tr>
+<tr>
+<td>Paper</td>
+<td>Reports every hypothesis, including refuted and dropped ones.</td>
+</tr>
+</tbody>
+</table>
+<p>Critics and reviewers check the pages against the stage report. Every change is listed under <strong>Changes</strong> with the date, stage and reason. Hypotheses are never deleted; one that is given up is marked <em>dropped</em> with the reason. The check on the survey is switched off together with the report check (<code>DEVIN_ORCH_REQUIRE_LATEX_REPORTS</code>). Read the pages in the project's <strong>Hypotheses</strong> tab.</p>
 <h2 id="resuming-after-a-restart">Resuming after a restart<a class="headerlink" href="#resuming-after-a-restart" title="Permanent link">&para;</a></h2>
 <p>Run state is saved continuously. After a crash, reboot, or server restart:</p>
 <ol>

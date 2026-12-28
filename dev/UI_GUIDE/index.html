@@ -1450,7 +1450,7 @@
 <h2 id="start-the-dashboard">Start the dashboard<a class="headerlink" href="#start-the-dashboard" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="nb">cd</span><span class="w"> </span>dashboard<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>npm<span class="w"> </span>install<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>npm<span class="w"> </span>run<span class="w"> </span>build<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">cd</span><span class="w"> </span>..
 conda<span class="w"> </span>run<span class="w"> </span>--no-capture-output<span class="w"> </span>-n<span class="w"> </span>research-agents<span class="w"> </span><span class="se">\</span>
-<span class="w">  </span>python<span class="w"> </span>-m<span class="w"> </span>uvicorn<span class="w"> </span>orchestrator.app:app<span class="w"> </span>--host<span class="w"> </span><span class="m">127</span>.0.0.1<span class="w"> </span>--port<span class="w"> </span><span class="m">8765</span>
+<span class="w">  </span>python<span class="w"> </span>-m<span class="w"> </span>uvicorn<span class="w"> </span>orchestrator.app:app<span class="w"> </span>--host<span class="w"> </span><span class="m">127</span>.0.0.1<span class="w"> </span>--port<span class="w"> </span><span class="m">8765</span><span class="w"> </span>--timeout-graceful-shutdown<span class="w"> </span><span class="m">10</span>
 </code></pre></div>
 <p>Open <strong>http://127.0.0.1:8765/</strong>. After rebuilding the dashboard, reload the page. If a page says that the server can't show something yet, the server is older than the dashboard: restart it.</p>
 <h2 id="finding-your-way-around">Finding your way around<a class="headerlink" href="#finding-your-way-around" title="Permanent link">&para;</a></h2>
@@ -1549,6 +1549,10 @@ conda<span class="w"> </span>run<span class="w"> </span>--no-capture-output<span
 <tr>
 <td><strong>Overview</strong></td>
 <td>The pipeline: each stage with its work, critic and acceptance steps. A linked step opens the report it produced. "Sent back 2×" means reviewers rejected the stage twice; hover to read the latest reason. Below it, the latest reports and the project's agents.</td>
+</tr>
+<tr>
+<td><strong>Hypotheses</strong></td>
+<td>One page per experiment: its research questions and hypotheses, where it stands (candidate, chosen, approved, running, done or dropped), and when it last changed. The literature survey writes these pages when it proposes experiments; later stages update them. See <a href="../results/#hypothesis-pages">Hypothesis pages</a>.</td>
 </tr>
 <tr>
 <td><strong>Library</strong></td>
@@ -1661,7 +1665,7 @@ conda<span class="w"> </span>run<span class="w"> </span>--no-capture-output<span
 <tbody>
 <tr>
 <td><strong>Summary</strong></td>
-<td>The agent's note, laid out for reading: a plain-language explanation first, then the question, how it works, what they found and what to be careful about. Long formulas get their own line. Datasets, baselines and metrics are at the side.</td>
+<td>Starts with the paper's overview or architecture figure, cut from the PDF page where its caption is; click it to open that page next to the text. Below it is the agent's note, laid out for reading: a plain-language explanation first, then the question, how it works, what they found and what to be careful about. Long formulas get their own line. Datasets, baselines and metrics are at the side.</td>
 </tr>
 <tr>
 <td><strong>Explained</strong></td>
@@ -1681,6 +1685,9 @@ conda<span class="w"> </span>run<span class="w"> </span>--no-capture-output<span
 </tr>
 </tbody>
 </table>
+<p><strong>PDF not downloaded</strong> appears only when no PDF was found for the paper. The library uses the path in the paper's record (<code>local_pdf</code> or <code>pdf_path</code>) when it is a real file inside the project, and otherwise looks in <code>papers_pdf/</code>, <code>outputs/literature/</code> and the folders under it, matching by arXiv id or file name. A path that leaves the project folder is ignored.</p>
+<p><img alt="A paper summary that starts with its architecture figure" src="../assets/overview.png" /></p>
+<p>The figure is found from the captions in the first pages of the PDF (an early figure whose caption says <em>overview</em>, <em>architecture</em> or <em>framework</em> wins). A paper with no such caption, or no PDF, shows no figure.</p>
 <p><strong>Mark as read</strong> keeps your progress on the server; <strong>Previous</strong> and <strong>Next</strong> follow the reading order. Paper ids and page numbers in the text are links.</p>
 <p><img alt="A paper explained step by step" src="../assets/explained.png" /></p>
 <p><strong>Resize any pane</strong> by dragging the divider between the list, the text, the PDF and the assistant. With the keyboard, Tab to a divider and use the arrow keys. Double-click it, or press Home, to go back to the default. Sizes are remembered in your browser. On narrow screens text and PDF are stacked, and the divider moves up and down.</p>
@@ -1718,7 +1725,7 @@ conda<span class="w"> </span>run<span class="w"> </span>--no-capture-output<span
 <p>Searches papers, code and the web through the local SearXNG, the same source the agents use. The page names engines that didn't answer.</p>
 <h2 id="administration">Administration<a class="headerlink" href="#administration" title="Permanent link">&para;</a></h2>
 <h3 id="compute">Compute<a class="headerlink" href="#compute" title="Permanent link">&para;</a></h3>
-<p>CPU, memory, disk and GPU use of this machine, and the remote servers agents may use with their limits and allowed commands. Remote servers are defined in <code>servers.json</code>; passwords never reach the browser.</p>
+<p>CPU, memory, disk and GPU use of this machine, and the remote servers agents may use with their limits and allowed commands. Remote servers are defined in <code>servers.json</code>; passwords never reach the browser. On MSI laptops it also shows the fans; they can run at full speed whenever a run uses the GPU, see <a href="../OPERATIONS/#laptop-fans">Operations</a>.</p>
 <h3 id="usage">Usage<a class="headerlink" href="#usage" title="Permanent link">&para;</a></h3>
 <p>Tokens per project, for Claude Code agents, their subagents and the controller. Open a project's <strong>Usage</strong> tab to see them by agent, model and subagent. Counts come from Claude Code's own transcripts and are kept with the project's logs. Other CLIs don't report theirs, so they are listed as not counted.</p>
 <h3 id="prompts">Prompts<a class="headerlink" href="#prompts" title="Permanent link">&para;</a></h3>

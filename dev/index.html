@@ -887,12 +887,12 @@
 </li>
 <li>
 <p><strong>Read what the agents found</strong></p>
-<p>Papers in reading order for each idea, with summaries, PDFs and page-linked claims. Step-by-step explanations, a full-screen focus mode, resizable panes, and an assistant for questions.</p>
+<p>Papers in reading order for each idea. Each opens on its overview or architecture figure, then a summary, the PDF and page-linked claims. Step-by-step explanations, a full-screen focus mode, resizable panes, and an assistant for questions.</p>
 <p><a href="UI_GUIDE/#library">Library</a></p>
 </li>
 <li>
 <p><strong>Use your own agent CLI</strong></p>
-<p>Claude Code, Devin, Codex or OpenCode, mixed as you like. Add others as plugins.</p>
+<p>Claude Code, Codex, OpenCode, Antigravity or Devin, mixed as you like. Add others as plugins.</p>
 <p><a href="AGENT_PLUGINS/">Agent CLIs</a></p>
 </li>
 <li>
@@ -904,8 +904,7 @@
 </div>
 <h2 id="how-it-works">How it works<a class="headerlink" href="#how-it-works" title="Permanent link">&para;</a></h2>
 <p>Each work stage is followed by two gates. Either can send the work back with reasons.</p>
-<div class="highlight"><pre><span></span><code>Literature survey ─► Critic ─► Reviewer ─► Methodology ─► Critic ─► Reviewer ─► …
-</code></pre></div>
+<p><img alt="Four stages, each followed by a critic and a reviewer, with you approving risky steps" src="assets/pipeline.svg" /></p>
 <table>
 <thead>
 <tr>
@@ -916,7 +915,7 @@
 <tbody>
 <tr>
 <td><strong>Agents</strong></td>
-<td>One CLI coding agent per role (Devin, Claude Code, Codex, OpenCode, …), each in its own terminal and working in the project folder.</td>
+<td>One CLI coding agent per role (Claude Code, Codex, OpenCode, Antigravity, Devin, …), each in its own terminal and working in the project folder.</td>
 </tr>
 <tr>
 <td><strong>Controller</strong></td>
@@ -940,6 +939,8 @@
 </tr>
 </tbody>
 </table>
+<p>The parts fit together like this. <a href="ARCHITECTURE/">Architecture</a> explains each one.</p>
+<p><img alt="Dashboard, orchestrator, controller, safety gate and agent CLIs" src="assets/architecture.svg" /></p>
 <p><a class="md-button md-button--primary" href="getting-started/">Get started</a></p>
 
 
