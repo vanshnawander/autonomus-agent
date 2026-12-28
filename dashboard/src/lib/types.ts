@@ -63,7 +63,7 @@ export interface AgentStateResponse {
   started_at?: number | null;
   finished_at?: number | null;
   alive?: boolean;
-  /** Agent CLI running this agent ("devin" | "opencode" | "codex" | "claude-code"). */
+  /** Agent CLI running this agent ("devin" | "opencode" | "codex" | "claude-code" | "antigravity"). */
   agent_cli?: string | null;
   /** Resumable CLI session id (same value as legacy devin_session_id). */
   cli_session_id?: string | null;
@@ -437,6 +437,8 @@ export interface PaperDetail {
   note: string | null;
   abstract: string | null;
   claims: PaperClaim[];
+  /** Page of the PDF that shows the overview or architecture figure. */
+  figure_page: number | null;
 }
 
 // ---------------------------------------------------------------- administration

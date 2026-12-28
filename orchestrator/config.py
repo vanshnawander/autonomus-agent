@@ -46,7 +46,7 @@ def _running_conda_env() -> str:
 @dataclass
 class Settings:
     # --- Agent CLI ---
-    # Default CLI adapter for new agents: devin, opencode, codex, or claude-code
+    # Default CLI adapter for new agents: devin, opencode, codex, claude-code, or antigravity
     # (see orchestrator/agents/). Per-CLI overrides use DEVIN_ORCH_<CLI>_COMMAND,
     # _MODEL and _EXTRA_ARGS, e.g. DEVIN_ORCH_CLAUDE_CODE_MODEL=opus.
     default_agent_cli: str = field(

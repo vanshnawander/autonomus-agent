@@ -62,6 +62,8 @@ Click **New project**. The form has four steps:
 
 The brief is written to the workspace before any agent starts. A workspace that already has a *different* brief is refused, never overwritten.
 
+![The Agents step: one CLI for the project, or a different one per agent](assets/agent-clis.png)
+
 Next: the [dashboard guide](UI_GUIDE.md).
 
 ## Try it without agents

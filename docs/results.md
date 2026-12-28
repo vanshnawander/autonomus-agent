@@ -19,7 +19,7 @@ logs/<run-id>/               ← the audit trail
   manifest.json              stage, agents, CLIs, models, approval mode, brief hash
   events.jsonl               everything that happened, in order
   handoffs.jsonl             stage transitions and rejections
-  traces/<agent>/            each CLI's own transcript (Devin, Claude Code, Codex, OpenCode)
+  traces/<agent>/            each CLI's own transcript (Claude Code, Codex, OpenCode, Antigravity, Devin)
   agents/<agent>/sessions/<attempt>/
     raw.pty.log              exact terminal output
     screen_snapshots.jsonl   what the controller saw

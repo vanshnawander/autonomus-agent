@@ -7,9 +7,9 @@ All settings are environment variables, usually set in `.env`. [`.env.example`](
 | `OPENROUTER_API_KEY` | — | Controller credential (or `DEVIN_ORCH_LLM_API_KEY`). |
 | `DEVIN_ORCH_LLM_MODEL` | `z-ai/glm-5.3-flash` | Controller model. |
 | `DEVIN_ORCH_LLM_BASE_URL` | OpenRouter | Any OpenAI-compatible endpoint. |
-| `DEVIN_ORCH_AGENT_CLI` | `claude-code` | Default CLI: `devin`, `claude-code`, `codex`, `opencode`. |
+| `DEVIN_ORCH_AGENT_CLI` | `claude-code` | Default CLI: `claude-code`, `codex`, `opencode`, `antigravity`, `devin`. |
 | `DEVIN_ORCH_<CLI>_MODEL` | CLI's own default | Model per CLI, e.g. `DEVIN_ORCH_CLAUDE_CODE_MODEL=opus`, `DEVIN_ORCH_OPENCODE_MODEL=openrouter/…`. Devin uses `DEVIN_ORCH_DEVIN_MODEL` (default `swe-2-high`). |
-| `DEVIN_ORCH_<CLI>_COMMAND` | `devin` / `claude` / `codex` / `opencode` | Path to the CLI if it is not on `PATH`. |
+| `DEVIN_ORCH_<CLI>_COMMAND` | `claude` / `codex` / `opencode` / `agy` / `devin` | Path to the CLI if it is not on `PATH`. |
 | `DEVIN_ORCH_WORKSPACE_ROOT` | `./runs` | Where project workspaces are created. |
 | `SEARXNG_URL` | `http://127.0.0.1:8080` | Local search endpoint. |
 | `DEVIN_ORCH_REQUIRE_LATEX_REPORTS` | `true` | Refuse to finish a stage until its LaTeX report builds, and the literature survey until it has written a hypothesis page. |

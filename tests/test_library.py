@@ -129,3 +129,46 @@ def test_pdfs_in_one_folder_per_paper_are_found(tmp_path: Path) -> None:
     assert found["2510.25741"].name == "paper.pdf"
     assert found["1406.6247"].name == "1406.6247v1.pdf"
     assert "empty" not in found
+
+
+def test_pdfs_named_by_record_or_kept_in_nested_folders_count_as_downloaded(run: Path, client: TestClient, tmp_path: Path) -> None:
+    literature = run / "outputs" / "literature"
+    (literature / "sources.jsonl").write_text("\n".join(map(json.dumps, [
+        {"source_id": "a", "title": "A", "local_pdf": "outputs/literature/odd/name.pdf"},
+        {"source_id": "b", "title": "B", "arxiv_id": "2001.00009"},
+        {"source_id": "c", "title": "C", "pdf_path": "../outside.pdf"},
+        {"source_id": "d", "title": "D", "pdf_path": "https://example.com/d.pdf"},
+    ])))
+    (literature / "odd").mkdir()
+    (literature / "odd" / "name.pdf").write_bytes(b"%PDF a")
+    (literature / "ext" / "papers" / "raw").mkdir(parents=True)
+    (literature / "ext" / "papers" / "raw" / "2001.00009_Name.pdf").write_bytes(b"%PDF b")
+    (run.parent / "outside.pdf").write_bytes(b"%PDF outside")
+    papers = {p["id"]: p for p in client.get("/library/demo").json()["papers"]}
+    assert [papers[i]["has_pdf"] for i in "abcd"] == [True, True, False, False]
+    assert client.get("/library/demo/pdf", params={"id": "a"}).content == b"%PDF a"
+
+
+def test_overview_figure_page_is_the_first_overview_caption() -> None:
+    from orchestrator.library.figures import pick_page
+    assert pick_page(["intro", "Figure 3: Loss curves", "Figure 1: Overview of our architecture"]) == 3
+    assert pick_page(["Figure 5: table of results", "text"]) is None
+    assert pick_page(["no figures here"]) is None
+
+
+def test_figure_is_404_without_a_pdf(run: Path, client: TestClient) -> None:
+    assert client.get("/library/demo/figure", params={"id": "2311.09755"}).status_code == 404
+
+
+def test_figure_box_crops_to_the_figure_and_its_caption(tmp_path: Path) -> None:
+    import shutil, subprocess
+    from orchestrator.library.figures import figure_box, render_page
+    if not (shutil.which("pdftotext") and shutil.which("pdftoppm") and shutil.which("pdflatex")):
+        pytest.skip("poppler and LaTeX are needed")
+    (tmp_path / "p.tex").write_text(r"\documentclass{article}\usepackage{tikz}\begin{document}"
+        + "Words in a paragraph. " * 60 + r"\begin{figure}[h]\centering\begin{tikzpicture}\draw (0,0) rectangle (4,3);\end{tikzpicture}"
+        r"\caption{Overview of our architecture.}\end{figure}" + "More words. " * 60 + r"\end{document}")
+    subprocess.run(["pdflatex", "-interaction=batchmode", "p.tex"], cwd=tmp_path, check=True, capture_output=True)
+    box = figure_box(tmp_path / "p.pdf", 1)
+    assert box is not None and 100 < box.height < 400 and box.y > 50
+    assert render_page(tmp_path / "p.pdf", 1, crop=box).startswith(b"\x89PNG")

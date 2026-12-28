@@ -4,11 +4,11 @@ from __future__ import annotations
 from typing import Optional
 
 from fastapi import APIRouter, HTTPException, Query
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, Field
 
 from ..config import settings
-from ..library import Library, PaperDetail, load_library, paper_detail, paper_pdf, read_papers, set_read
+from ..library import Library, PaperDetail, load_library, paper_detail, paper_pdf, read_papers, render_page, figure_box, set_read
 from .context import ApiContext
 
 
@@ -76,6 +76,19 @@ def build_router(ctx: ApiContext) -> APIRouter:
             path, media_type="application/pdf", filename=path.name, content_disposition_type="inline",
             headers={"X-Content-Type-Options": "nosniff"},
         )
+
+    @router.get("/library/{run}/figure")
+    def get_figure(run: str, id: str = Query(..., max_length=200), page: Optional[int] = Query(None, ge=1, le=2000)) -> Response:
+        """One page of the PDF as an image: the overview figure unless a page is given."""
+        folder = ctx.run_folder_or_404(run)
+        path = paper_pdf(folder, id)
+        detail = paper_detail(folder, id) if path else None
+        number = page or (detail.figure_page if detail else None)
+        crop = figure_box(path, number) if path and number and page is None else None
+        image = render_page(path, number, crop=crop) if path and number else None
+        if image is None:
+            raise HTTPException(status_code=404, detail=f"no figure for {id}")
+        return Response(image, media_type="image/png", headers={"X-Content-Type-Options": "nosniff", "Cache-Control": "private, max-age=3600"})
 
     @router.put("/library/{run}/read")
     def mark_read(run: str, req: ReadRequest) -> dict[str, float]:

@@ -143,11 +143,17 @@ A paper opens with these views:
 
 | View | What it shows |
 |---|---|
-| **Summary** | The agent's note, laid out for reading: a plain-language explanation first, then the question, how it works, what they found and what to be careful about. Long formulas get their own line. Datasets, baselines and metrics are at the side. |
+| **Summary** | Starts with the paper's overview or architecture figure, cut from the PDF page where its caption is; click it to open that page next to the text. Below it is the agent's note, laid out for reading: a plain-language explanation first, then the question, how it works, what they found and what to be careful about. Long formulas get their own line. Datasets, baselines and metrics are at the side. |
 | **Explained** | A step-by-step explanation written by the assistant from the full paper: each formula with the meaning of its symbols, a small worked example, and the results in a table. Click **Explain this paper** once; it usually takes under a minute and is saved. **Write again** replaces it. |
 | **Paper** | The PDF. |
 | **Side by side** | The summary or the explanation next to the PDF. |
 | **Claims** | What the agents took from the paper. *Open page* jumps to the source. |
+
+**PDF not downloaded** appears only when no PDF was found for the paper. The library uses the path in the paper's record (`local_pdf` or `pdf_path`) when it is a real file inside the project, and otherwise looks in `papers_pdf/`, `outputs/literature/` and the folders under it, matching by arXiv id or file name. A path that leaves the project folder is ignored.
+
+![A paper summary that starts with its architecture figure](assets/overview.png)
+
+The figure is found from the captions in the first pages of the PDF (an early figure whose caption says *overview*, *architecture* or *framework* wins). A paper with no such caption, or no PDF, shows no figure.
 
 **Mark as read** keeps your progress on the server; **Previous** and **Next** follow the reading order. Paper ids and page numbers in the text are links.
 
