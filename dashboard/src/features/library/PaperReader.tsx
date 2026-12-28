@@ -86,7 +86,7 @@ export function PaperReader({
     if (shown === "claims") return <Claims detail={detail.data} onPage={(p) => onView("pdf", p)} />;
     const explained = <ExplainView run={run} paper={paper.id} renderText={renderText} />;
     if (shown === "explained") return explained;
-    if (shown === "summary") return <SummaryView detail={detail.data} renderText={renderText} onExplain={() => onView("explained")} />;
+    if (shown === "summary") return <SummaryView run={run} detail={detail.data} renderText={renderText} onExplain={() => onView("explained")} onPage={(p) => onView("split", p)} />;
     return (
       <div className="paper-split">
         <div className="paper-text">
@@ -101,7 +101,7 @@ export function PaperReader({
               ]}
             />
           </div>
-          {beside === "explained" ? explained : <SummaryView detail={detail.data} renderText={renderText} />}
+          {beside === "explained" ? explained : <SummaryView run={run} detail={detail.data} renderText={renderText} />}
         </div>
         <Splitter name="paper" label="Resize the text and the paper" />
         {pdf}

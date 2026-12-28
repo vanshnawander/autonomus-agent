@@ -1,4 +1,4 @@
-"""Retake every image in docs/assets from the demo server.
+"""Retake every screenshot and the GIF in docs/assets from the demo server. The diagrams come from diagrams.py.
 
     python docs/demo/serve.py &      # start it fresh: the recording answers its approval
     python docs/demo/capture.py
@@ -24,6 +24,8 @@ SHOTS = {
     "approvals": "/approvals",
     "library": f"/library?run={RUN}",
     "reports": f"/reports?run={RUN}&report=outputs/literature/report.tex",
+    # A paper opens on its overview figure, cut from the PDF page where its caption is.
+    "overview": f"/library?run={RUN}&list=papers&paper=1706.03762",
 }
 CURSOR = """() => { const c = document.createElement('div'); c.id = 'demo-cursor';
   c.style.cssText = 'position:fixed;left:640px;top:420px;width:20px;height:20px;margin:-10px;border-radius:50%;background:#3553c955;border:2px solid #3553c9;z-index:99;pointer-events:none';
@@ -35,6 +37,21 @@ async def still(browser, name: str, path: str) -> None:
     await page.goto(BASE + path)
     await page.wait_for_timeout(3500)
     await page.screenshot(path=ASSETS / f"{name}.png")
+    await page.close()
+
+
+async def wizard(browser) -> None:
+    """The agent step of the new-project form, where each CLI is chosen."""
+    page = await browser.new_page(viewport={"width": 1440, "height": 900})
+    await page.goto(BASE + "/")
+    await page.wait_for_timeout(2500)
+    await page.get_by_role("button", name="New project").click()
+    await page.wait_for_timeout(600)
+    await page.get_by_label("Research topic").fill("What limits attention on long documents?")
+    await page.get_by_role("button", name="Continue").click()
+    await page.get_by_role("button", name="Continue").click()
+    await page.wait_for_timeout(1000)
+    await page.screenshot(path=ASSETS / "agent-clis.png")
     await page.close()
 
 
@@ -146,6 +163,7 @@ async def main() -> None:
         browser = await playwright.chromium.launch(channel="chrome")
         # The film approves the waiting request, so the stills come first.
         await asyncio.gather(*(still(browser, name, path) for name, path in SHOTS.items()))
+        await wizard(browser)
         await film(browser)
         await browser.close()
     for path in sorted(ASSETS.iterdir()):

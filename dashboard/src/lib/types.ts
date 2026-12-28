@@ -63,7 +63,7 @@ export interface AgentStateResponse {
   started_at?: number | null;
   finished_at?: number | null;
   alive?: boolean;
-  /** Agent CLI running this agent ("devin" | "opencode" | "codex" | "claude-code"). */
+  /** Agent CLI running this agent ("devin" | "opencode" | "codex" | "claude-code" | "antigravity"). */
   agent_cli?: string | null;
   /** Resumable CLI session id (same value as legacy devin_session_id). */
   cli_session_id?: string | null;
@@ -326,6 +326,22 @@ export interface ArtifactFile {
   updated_at: number;
 }
 
+/** Where an experiment's hypotheses stand; `unknown` when the page has no Status row. */
+export type HypothesisStatus = "candidate" | "chosen" | "approved" | "running" | "done" | "dropped" | "unknown";
+
+/** One experiment's page: research questions and hypotheses, from outputs/hypotheses/<id>.md. */
+export interface HypothesisPage {
+  /** Experiment id: the file name without .md. */
+  id: string;
+  title: string;
+  /** Usually a HypothesisStatus, but agents write it by hand. */
+  status: string;
+  /** Relative to the workspace. */
+  path: string;
+  markdown: string;
+  updated_at: number;
+}
+
 // ---------------------------------------------------------------- library
 
 export interface Paper {
@@ -421,6 +437,8 @@ export interface PaperDetail {
   note: string | null;
   abstract: string | null;
   claims: PaperClaim[];
+  /** Page of the PDF that shows the overview or architecture figure. */
+  figure_page: number | null;
 }
 
 // ---------------------------------------------------------------- administration
@@ -494,6 +512,7 @@ export interface SystemInfo {
   memory: { total: number; used: number };
   disk: { total: number; used: number; free: number };
   gpus: { index: number; name: string; utilization: number; memory_used: number; memory_total: number }[];
+  fan?: { available: boolean; enabled: boolean; boosted: boolean; automatic: boolean; rpm: number[] } | null;
 }
 
 /** One agent of any project, as listed by GET /agents. */

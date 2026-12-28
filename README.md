@@ -13,28 +13,22 @@ Run a full research project (literature survey → methodology → experiments �
 | Follow projects and answer agents | Read papers in order, by idea |
 |---|---|
 | ![Dashboard with an approval request](docs/assets/dashboard.png) | ![Library with a reading order](docs/assets/library.png) |
-| **Get any paper explained step by step** | **Read next to the PDF and ask questions** |
-| ![A paper explained step by step](docs/assets/explained.png) | ![Focus mode with a PDF and the assistant](docs/assets/focus.png) |
+| **Every paper opens on its overview figure** | **Get any paper explained step by step** |
+| ![A paper summary starting with the architecture figure](docs/assets/overview.png) | ![A paper explained step by step](docs/assets/explained.png) |
+| **Read next to the PDF and ask questions** | **Check every report** |
+| ![Focus mode with a PDF and the assistant](docs/assets/focus.png) | ![Report reader](docs/assets/reports.png) |
 
 The images show sample data. After the [quick start](#quick-start) install, you can click through it yourself without any agents: `conda run --no-capture-output -n research-agents python docs/demo/serve.py`, then open http://127.0.0.1:8790.
 
 ## How it works
 
-Each work stage is followed by two gates. Either gate can **reject** the work and send it back to that stage with reasons.
+![Four stages, each followed by a critic and a reviewer, with you approving risky steps](docs/assets/pipeline.svg)
 
-~~~text
-Literature survey ─► Critic ─► Reviewer ─┐
-                                         ▼
-Methodology ───────► Critic ─► Reviewer ─┐
-                                         ▼
-Experiments ───────► Critic ─► Reviewer ─┐
-                                         ▼
-Paper writing ─────► Critic ─► Reviewer ─► done
-~~~
+Each work stage is followed by two gates. Either gate can **reject** the work and send it back to that stage with reasons.
 
 | Part | What it does |
 |---|---|
-| **Agents** | One CLI coding agent per role (Devin, Claude Code, Codex, OpenCode, …), each in its own terminal and working in the project folder. |
+| **Agents** | One CLI coding agent per role (Claude Code, Codex, OpenCode, Antigravity, Devin, …), each in its own terminal and working in the project folder. |
 | **Controller** | An LLM reached through an OpenAI-compatible API (OpenRouter by default). It reads each agent's screen and chooses **one** action: wait, type, press a key, approve a menu, or ask you. |
 | **Safety gate** | Checks every keystroke against risk rules. High-risk actions always wait for a person. |
 | **Stage markers** | A stage advances only when the agent prints an exact marker such as `AGENT_DONE methodology` or `APPROVE methodology`. The controller cannot advance the pipeline on its own judgement. |
@@ -43,12 +37,15 @@ Paper writing ─────► Critic ─► Reviewer ─► done
 
 ## Supported agent CLIs
 
+![The agent step of the new-project form: pick one CLI for the project, or one per agent](docs/assets/agent-clis.png)
+
 Choose the CLI for a whole run, or per agent, and mix them in one run. For example, Claude Code can run experiments while Codex acts as the critic.
 
 | CLI | Key | Resume | Notes |
 |---|---|---|---|
 | [Claude Code](https://claude.com/claude-code) | `claude-code` | ✅ | Default. Session ID assigned at launch; folder trust handled automatically. |
 | [Devin CLI](https://devin.ai) | `devin` | ✅ | Needs an active Devin plan. |
+| [Antigravity CLI](https://antigravity.google) | `antigravity` (`agy`) | ✅ | Gemini models. Accept-edits mode; a model that stays unavailable pauses the agent. Check one works with `agy -p hi --model <id>`. |
 | [Codex CLI](https://github.com/openai/codex) | `codex` | ✅ | Sandboxed to the workspace; its self-update prompt is always skipped. |
 | [OpenCode](https://opencode.ai) | `opencode` | ✅ | OpenCode 2.x and 1.x. Works with any provider configured in OpenCode, including free models. |
 
@@ -63,7 +60,7 @@ conda run -n research-agents python -m pip install -r requirements.txt
 cd dashboard && npm install && npm run build && cd ..
 cp .env.example .env        # then add your keys; never commit this file
 conda run --no-capture-output -n research-agents \
-  python -m uvicorn orchestrator.app:app --host 127.0.0.1 --port 8765
+  python -m uvicorn orchestrator.app:app --host 127.0.0.1 --port 8765 --timeout-graceful-shutdown 10
 ~~~
 
 Open **http://127.0.0.1:8765/** and click **New project**. Step by step: [Getting started](docs/getting-started.md).

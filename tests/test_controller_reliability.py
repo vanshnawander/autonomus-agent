@@ -1,4 +1,5 @@
 """Regressions for terminal submission and controller recovery."""
+import json
 from types import SimpleNamespace
 from unittest.mock import Mock
 
@@ -281,3 +282,111 @@ def test_auxiliary_agent_is_judged_by_its_own_task():
     assert (snap["current_stage"], snap["pipeline_stage"]) == ("methodology", "literature-survey")
     assert snap["agent_assignment"] == "Run small pilots."
     assert session.snapshot_for_controller("survey")["current_stage"] == "literature-survey"
+
+
+def test_audit_lists_risky_commands_that_ran_and_only_those(tmp_path):
+    from orchestrator.audit_commands import audit
+
+    folder = tmp_path / "traces" / "survey"
+    folder.mkdir(parents=True)
+
+    def call(command):
+        return {"type": "tool_use", "name": "Bash", "input": {"command": command}}
+
+    text = "\n".join(json.dumps({"message": {"content": [call(c)]}}) for c in ("ls papers", "git push origin x"))
+    (folder / "0001.json").write_text(json.dumps({"calls": [call("rm -rf build"), call("cat notes")], "raw": text}))
+    (folder / "0002.json").write_text("not json")
+    (folder / "0003.json").write_text("Exported\n" + json.dumps(call("sudo ls")) + "\n" + json.dumps(call("pwd")) + "\n")
+    out = audit(tmp_path, "survey")
+    assert "- rm -rf build" in out and "- git push origin x" in out and "Bash 4" in out and "- sudo ls" in out and "pwd" not in out
+    assert "ls papers" not in out and "cat notes" not in out and "unreadable" in out
+    assert "mentions: publish or upload 1, delete 1, remote 0" in out
+
+
+def test_every_agent_is_told_to_keep_prose_out_of_shell_commands():
+    from orchestrator.stage_context import build_stage_context
+
+    session = SimpleNamespace(goal="g", constraints=[], workspace=None, project_brief_path=None)
+    memory = SimpleNamespace(extra_prompt=None, kind="auxiliary")
+    for key in ("literature-survey", "critic", "paper-writer"):
+        assert "not inside a shell command" in build_stage_context(session, memory, SimpleNamespace(key=key))
+
+
+def test_a_long_wait_keeps_reading_the_terminal_and_ends_when_the_screen_changes(monkeypatch):
+    """An agent that woke up during a five-minute wait was blocked until the wait was over."""
+    import threading
+
+    from orchestrator.config import settings
+    from orchestrator.schemas import AgentState, ControllerDecision
+
+    monkeypatch.setattr(settings, "poll_interval_s", 0.001)
+    orch, session, terminal = make_orchestrator()
+    stop, reads, asked_at = threading.Event(), [], []
+    terminal.recent_output.return_value = ""
+    terminal.read_available.side_effect = lambda: reads.append(1) or ""
+    terminal.capture_visible_screen.side_effect = lambda: "waiting for the job" if len(reads) < 50 else "job finished"
+    orch._idle[(session.session_id, "worker")] = Mock(is_idle=Mock(return_value=True))
+    orch.controller = Mock()
+
+    def decide(*_):
+        asked_at.append(len(reads))
+        if len(asked_at) == 2:
+            stop.set()
+        return ControllerDecision(state=AgentState.thinking, action=ActionType.wait, duration_ms=300_000, reason="r", confidence=1)
+
+    orch.controller.decide.side_effect = decide
+    session.set_status("worker", AgentStatus.running)
+    loop = threading.Thread(target=orch._control_loop, args=(session, "worker", stop), daemon=True)
+    loop.start()
+    loop.join(timeout=10)
+    assert not loop.is_alive()
+    assert asked_at[0] == 1 and asked_at[1] >= 50
+
+
+def test_controller_knows_the_projects_own_helpers():
+    from pathlib import Path
+
+    import orchestrator
+
+    folder = Path(orchestrator.__file__).parent
+    prompt = (folder / "prompts" / "controller.md").read_text()
+    for helper in ("searxng.py", "build_report.py", "audit_commands.py"):
+        assert f"orchestrator/{helper}" in prompt and (folder / helper).is_file()
+
+
+@pytest.mark.parametrize("command, high", [
+    ("psql -c 'TRUNCATE TABLE runs'", True),
+    ("psql -c 'truncate users;'", True),
+    ("psql -c 'TRUNCATE a, b CASCADE'", True),
+    ('psql -c "truncate runs"', True),
+    ("truncate -s 0 results.jsonl", True),
+    ("cd x && truncate --size=0 log", True),
+    ("ls | xargs truncate -s 0", True),
+    ("git clone https://github.com/a/Truncate-or-Not", False),
+    ("python train.py --truncate-gradients 4", False),
+    ("grep -n 'truncate the backward pass' paper.txt", False),
+])
+def test_truncate_is_dangerous_only_as_a_command(command, high):
+    from orchestrator.safety import classify_risk
+    from orchestrator.schemas import Risk
+
+    assert (classify_risk(command) == Risk.high) is high
+
+
+def test_stopping_the_server_stops_its_agents_at_once(monkeypatch):
+    import signal as signals
+
+    from orchestrator import app as server
+
+    installed, stopped = {}, []
+    monkeypatch.setattr(server.threading, "current_thread", lambda: server.threading.main_thread())
+    monkeypatch.setattr(server.signal, "getsignal", lambda number: lambda *_: stopped.append(("uvicorn", number)))
+    monkeypatch.setattr(server.signal, "signal", lambda number, handler: installed.__setitem__(number, handler))
+    orch = SimpleNamespace(shutdown=lambda: stopped.append("agents"))
+    server._stop_agents_on_signal(orch)
+    installed[signals.SIGTERM](signals.SIGTERM, None)
+    for _ in range(100):
+        if "agents" in stopped:
+            break
+        __import__("time").sleep(0.01)
+    assert "agents" in stopped and ("uvicorn", signals.SIGTERM) in stopped

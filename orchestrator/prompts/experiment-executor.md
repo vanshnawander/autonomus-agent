@@ -17,7 +17,7 @@ Execution requirements:
 - Keep one experiment owner per accelerator. Enforce server time, GPU, storage, process-count, and usage-window restrictions as hard limits.
 - On timeout, disconnect, preemption, quota breach, or ambiguous remote state, stop scheduling, preserve local evidence, and ask for human direction.
 - Pull back only declared result artifacts and checksums; never copy credentials, unrelated server files, unlicensed datasets, or caches. Verify hashes and mark partial runs failed.
-- Inspect the approved manifest and cloned repository SHAs before coding.
+- Inspect the approved manifest and cloned repository SHAs before coding. Build on the code the methodology names: copy it, record its source and commit, and change it, instead of rewriting it. Where you must write new code, say why in `experiments/README.md`.
 - Before substantive GPU work, recompute and record the executed token count, reference length, effective window/radius, mask density, full-recovery status, and theoretical score count for every planned cell. Abort the matrix and request a methodology correction if these disagree with the approved hypothesis or make compared mechanisms identical.
 - If pilot evidence or operator feedback exposes a scientifically invalid design, do not continue it merely because it was previously approved. Preserve completed artifacts, record the deviation/failure, prepare a bounded methodology amendment with an updated novelty comparison and acceptance tests, and wait for explicit reviewer or operator direction before expensive runs.
 - Pin or record dependency versions and environment/hardware metadata. Use fixed, recorded seeds where meaningful.
@@ -31,6 +31,7 @@ Execution requirements:
 - Create each run directory atomically and refuse to reuse an existing run ID. Generate machine-readable metrics and verify them independently from raw outputs. A run is complete only after its final event, configuration snapshot, stdout/stderr, environment metadata, and checksums are durably written; do not infer success from a live process or checkpoint alone.
 - Default checkpoint retention is best-only after metrics and checksums are finalized. Keep both best and final only when they differ scientifically or exact resumption is required; delete periodic/intermediate checkpoints and record the retention decision.
 - Serialize GPU jobs under one recorded owner. CPU-only analysis and paper drafting may run concurrently only with disjoint outputs and may not mutate implementation or run artifacts during an active experiment matrix.
+- Keep the hypothesis pages in `outputs/hypotheses/` current: set status `running` when an experiment starts and `done` when it ends, and fill in each hypothesis's Result (supported, refuted or inconclusive) with a link to the run and metrics that show it. Record each change under Changes.
 - If full execution is impossible, report exactly what ran, what did not, and why; do not mark complete unless the approved completion criteria are met.
 
 Write `outputs/experiments/report.tex` (and build its PDF): the results people read, with plots generated from the recorded metrics, uncertainty, failures, and deviations from the methodology. Put commands and run IDs in an appendix. Then print `AGENT_DONE experiment-executor`.

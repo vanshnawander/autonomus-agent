@@ -8,7 +8,9 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
 from ..config import settings
-from ..reports import ReportEntry, build_report, find_reports, list_artifacts, resolve_artifact
+from ..reports import (
+    HypothesisPage, ReportEntry, build_report, find_reports, list_artifacts, list_hypotheses, resolve_artifact,
+)
 from ..reports.catalog import ARTIFACT_TYPES, describe
 from .context import ApiContext
 
@@ -45,6 +47,14 @@ def build_router(ctx: ApiContext) -> APIRouter:
         if not session.workspace or not Path(session.workspace).is_dir():
             return []
         return find_reports(Path(session.workspace).resolve(), sid)
+
+    @router.get("/sessions/{sid}/hypotheses")
+    def list_session_hypotheses(sid: str) -> list[HypothesisPage]:
+        """One page per experiment: research questions, hypotheses, status."""
+        session = ctx.session_or_404(sid)
+        if not session.workspace or not Path(session.workspace).is_dir():
+            return []
+        return list_hypotheses(Path(session.workspace).resolve())
 
     @router.get("/reports/{run}/files")
     def list_files(run: str) -> list[dict]:

@@ -19,7 +19,7 @@ Everything in the system can be started, watched and controlled from the dashboa
 ~~~bash
 cd dashboard && npm install && npm run build && cd ..
 conda run --no-capture-output -n research-agents \
-  python -m uvicorn orchestrator.app:app --host 127.0.0.1 --port 8765
+  python -m uvicorn orchestrator.app:app --host 127.0.0.1 --port 8765 --timeout-graceful-shutdown 10
 ~~~
 
 Open **http://127.0.0.1:8765/**. After rebuilding the dashboard, reload the page. If a page says that the server can't show something yet, the server is older than the dashboard: restart it.
@@ -93,6 +93,7 @@ The banner says in one sentence what is happening and offers the action that fit
 | Tab | Contents |
 |---|---|
 | **Overview** | The pipeline: each stage with its work, critic and acceptance steps. A linked step opens the report it produced. "Sent back 2×" means reviewers rejected the stage twice; hover to read the latest reason. Below it, the latest reports and the project's agents. |
+| **Hypotheses** | One page per experiment: its research questions and hypotheses, where it stands (candidate, chosen, approved, running, done or dropped), and when it last changed. The literature survey writes these pages when it proposes experiments; later stages update them. See [Hypothesis pages](results.md#hypothesis-pages). |
 | **Library** | Everything the project produced, by stage, with a reading order for each idea. See [Library](#library). |
 | **Reports** | The project's reports by stage, next to a large reader. |
 | **Files** | Everything in `outputs/` and `experiments/`, with previews of text, Markdown, JSON, CSV, LaTeX and PDF files. |
@@ -142,11 +143,17 @@ A paper opens with these views:
 
 | View | What it shows |
 |---|---|
-| **Summary** | The agent's note, laid out for reading: a plain-language explanation first, then the question, how it works, what they found and what to be careful about. Long formulas get their own line. Datasets, baselines and metrics are at the side. |
+| **Summary** | Starts with the paper's overview or architecture figure, cut from the PDF page where its caption is; click it to open that page next to the text. Below it is the agent's note, laid out for reading: a plain-language explanation first, then the question, how it works, what they found and what to be careful about. Long formulas get their own line. Datasets, baselines and metrics are at the side. |
 | **Explained** | A step-by-step explanation written by the assistant from the full paper: each formula with the meaning of its symbols, a small worked example, and the results in a table. Click **Explain this paper** once; it usually takes under a minute and is saved. **Write again** replaces it. |
 | **Paper** | The PDF. |
 | **Side by side** | The summary or the explanation next to the PDF. |
 | **Claims** | What the agents took from the paper. *Open page* jumps to the source. |
+
+**PDF not downloaded** appears only when no PDF was found for the paper. The library uses the path in the paper's record (`local_pdf` or `pdf_path`) when it is a real file inside the project, and otherwise looks in `papers_pdf/`, `outputs/literature/` and the folders under it, matching by arXiv id or file name. A path that leaves the project folder is ignored.
+
+![A paper summary that starts with its architecture figure](assets/overview.png)
+
+The figure is found from the captions in the first pages of the PDF (an early figure whose caption says *overview*, *architecture* or *framework* wins). A paper with no such caption, or no PDF, shows no figure.
 
 **Mark as read** keeps your progress on the server; **Previous** and **Next** follow the reading order. Paper ids and page numbers in the text are links.
 
@@ -184,7 +191,7 @@ Searches papers, code and the web through the local SearXNG, the same source the
 
 ### Compute
 
-CPU, memory, disk and GPU use of this machine, and the remote servers agents may use with their limits and allowed commands. Remote servers are defined in `servers.json`; passwords never reach the browser.
+CPU, memory, disk and GPU use of this machine, and the remote servers agents may use with their limits and allowed commands. Remote servers are defined in `servers.json`; passwords never reach the browser. On MSI laptops it also shows the fans; they can run at full speed whenever a run uses the GPU, see [Operations](OPERATIONS.md#laptop-fans).
 
 ### Usage
 

@@ -46,7 +46,7 @@ def _running_conda_env() -> str:
 @dataclass
 class Settings:
     # --- Agent CLI ---
-    # Default CLI adapter for new agents: devin, opencode, codex, or claude-code
+    # Default CLI adapter for new agents: devin, opencode, codex, claude-code, or antigravity
     # (see orchestrator/agents/). Per-CLI overrides use DEVIN_ORCH_<CLI>_COMMAND,
     # _MODEL and _EXTRA_ARGS, e.g. DEVIN_ORCH_CLAUDE_CODE_MODEL=opus.
     default_agent_cli: str = field(
@@ -152,6 +152,13 @@ class Settings:
     # High risk always escalates to a human regardless.
     allow_auto_approve: bool = field(
         default_factory=lambda: _env("DEVIN_ORCH_AUTO_APPROVE", "true").lower()
+        in ("1", "true", "yes")
+    )
+
+    # --- This machine ---
+    # Full fan speed while a run computes on the local GPU (see cooling.py).
+    gpu_fan_boost: bool = field(
+        default_factory=lambda: _env("DEVIN_ORCH_GPU_FAN_BOOST", "true").lower()
         in ("1", "true", "yes")
     )
 

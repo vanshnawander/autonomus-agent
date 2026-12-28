@@ -5,12 +5,16 @@ from pathlib import Path
 from typing import Optional
 
 from .config import settings
-from .reports import report_path
+from .reports import HYPOTHESIS_DIR, report_path
+from .reports.hypotheses import TEMPLATE as HYPOTHESIS_TEMPLATE
 from .roles import Role
 from .session_store import AgentMemory, Session
 
 _REPO = Path(__file__).resolve().parent.parent
 _SEARCH_ROLES = {"literature-survey", "methodology", "critic", "reviewer"}
+_HYPOTHESIS_READERS = {
+    "literature-survey", "methodology", "experiment-executor", "paper-writer", "critic", "reviewer",
+}
 
 
 def search_command() -> str:
@@ -53,6 +57,11 @@ def build_stage_context(
         parts.append(f"Persistent instruction for this role:\n{mem.extra_prompt}")
     if extra_prompt:
         parts.append(f"Current-stage instruction:\n{extra_prompt}")
+    parts.append(
+        "Write notes, instructions for subagents and other prose with your file-writing tool, not inside a shell "
+        "command. The safety gate reads whole commands, so prose that merely mentions a dangerous command stops "
+        "the run until the owner answers. This is no way around the gate: commands you do run stay subject to it."
+    )
     if role.key in _SEARCH_ROLES:
         parts.append(
             f"Mandatory search command: {search_command()} "
@@ -67,10 +76,15 @@ def build_stage_context(
             f"LaTeX report for this stage: `{report}`.{skeleton} "
             f"Build command: {build_command()} {report}"
         )
+    if mem.kind == "pipeline" and role.key in _HYPOTHESIS_READERS:
+        parts.append(f"Hypothesis pages: `{HYPOTHESIS_DIR}/<experiment-id>.md`. Template: {HYPOTHESIS_TEMPLATE}")
     if role.key == "critic" and audit_dir is not None:
         parts.append(
             f"Read-only process-audit exception: inspect {audit_dir} to evaluate the prior stage's "
-            "terminal actions and controller decisions. Do not modify anything there."
+            "terminal actions and controller decisions. Do not modify anything there. To see which risky commands "
+            f"ran, use `{settings.python_executable} {_REPO / 'orchestrator' / 'audit_commands.py'} {audit_dir} [agent]`; "
+            "it is short and counts uploads, deletions and remote commands itself, so run it alone, without a pipe or filter. "
+            "Do not write such words in a shell command of your own, the safety gate would stop it."
         )
     if role.key == "experiment-executor" and settings.server_inventory_file.is_file():
         parts.append(_server_broker())

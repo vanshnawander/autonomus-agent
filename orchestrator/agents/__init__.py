@@ -1,6 +1,6 @@
 """Registry of CLI-agent adapters (plugins).
 
-Built-in adapters: devin, opencode, codex, claude-code. Third-party adapters
+Built-in adapters: devin, opencode, codex, claude-code, antigravity. Third-party adapters
 are loaded from DEVIN_ORCH_AGENT_PLUGINS, a comma-separated list of
 ``package.module:ClassName`` (or bare ``package.module`` whose import calls
 ``register_adapter``). See docs/AGENT_PLUGINS.md.
@@ -13,6 +13,7 @@ import os
 from typing import Optional
 
 from .base import AgentAdapter, Capabilities, LaunchContext, MenuState, StartupAction
+from .antigravity import AntigravityAdapter
 from .claude_code import ClaudeCodeAdapter
 from .codex import CodexAdapter
 from .devin import DevinAdapter
@@ -21,7 +22,7 @@ from .opencode import OpenCodeAdapter
 log = logging.getLogger(__name__)
 
 _REGISTRY: dict[str, AgentAdapter] = {}
-_ALIASES = {"claude": "claude-code", "claudecode": "claude-code", "claude_code": "claude-code", "open-code": "opencode"}
+_ALIASES = {"claude": "claude-code", "claudecode": "claude-code", "claude_code": "claude-code", "open-code": "opencode", "agy": "antigravity", "gemini-cli": "antigravity"}
 
 
 def register_adapter(adapter: AgentAdapter) -> AgentAdapter:
@@ -42,7 +43,7 @@ def _load_external_plugins() -> None:
             log.exception("Failed to load agent plugin %s", spec)
 
 
-for _adapter in (DevinAdapter(), OpenCodeAdapter(), CodexAdapter(), ClaudeCodeAdapter()):
+for _adapter in (DevinAdapter(), OpenCodeAdapter(), CodexAdapter(), ClaudeCodeAdapter(), AntigravityAdapter()):
     register_adapter(_adapter)
 _load_external_plugins()
 

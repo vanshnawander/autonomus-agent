@@ -91,7 +91,13 @@ def _groups() -> tuple[Group, ...]:
         )),
         Group("reports", "Reports", "What a stage has to hand over.", (
             Spec("DEVIN_ORCH_REQUIRE_LATEX_REPORTS", "Require a compiled LaTeX report",
-                 "A stage cannot finish until its report builds.", "boolean", True, "require_latex_reports"),
+                 "A stage cannot finish until its report builds, and the survey not until it has written a "
+                 "hypothesis page.", "boolean", True, "require_latex_reports"),
+        )),
+        Group("machine", "This machine", "How experiments treat the computer they run on.", (
+            Spec("DEVIN_ORCH_GPU_FAN_BOOST", "Full fan speed while the GPU works",
+                 "On when a run uses this computer's GPU, off a minute after it stops. MSI laptops only; needs scripts/setup_fan_control.sh once.",
+                 "boolean", True, "gpu_fan_boost"),
         )),
         Group("services", "Services", "Local services the agents use.", (
             Spec("SEARXNG_URL", "SearXNG address", "http(s) address of the search service.", "string",

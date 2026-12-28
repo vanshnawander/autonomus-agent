@@ -35,7 +35,7 @@ Then edit `.env`:
 
 ~~~bash
 conda run --no-capture-output -n research-agents \
-  python -m uvicorn orchestrator.app:app --host 127.0.0.1 --port 8765
+  python -m uvicorn orchestrator.app:app --host 127.0.0.1 --port 8765 --timeout-graceful-shutdown 10
 ~~~
 
 Open **http://127.0.0.1:8765/**. The dashboard says whether everything is ready. If not, **Setup** lists what to fix.
@@ -61,6 +61,8 @@ Click **New project**. The form has four steps:
 | **Review** | The approval mode and a readiness check, then the start button. |
 
 The brief is written to the workspace before any agent starts. A workspace that already has a *different* brief is refused, never overwritten.
+
+![The Agents step: one CLI for the project, or a different one per agent](assets/agent-clis.png)
 
 Next: the [dashboard guide](UI_GUIDE.md).
 

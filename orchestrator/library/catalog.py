@@ -7,10 +7,11 @@ from typing import NamedTuple, Optional
 
 from pydantic import BaseModel
 
+from .figures import figure_page
 from .ideas import Idea, order_reading, report_citations, split_ideas
 from .papers import (
     LITERATURE, Claim, Paper, aliases, find_notes, find_pdfs, json_lines, note_summary, paper_from_record,
-    read_claims, read_code_links, read_note,
+    read_claims, record_pdf, read_code_links, read_note,
 )
 
 
@@ -29,6 +30,8 @@ class PaperDetail(BaseModel):
     note: Optional[str] = None
     abstract: Optional[str] = None
     claims: list[Claim]
+    # Page of the PDF that shows the overview or architecture figure.
+    figure_page: Optional[int] = None
 
 
 class _Loaded(NamedTuple):
@@ -82,6 +85,9 @@ def _build(workspace: Path, signature: tuple) -> _Loaded:
             paper.summary = note_summary(note)
         if abstract:
             abstracts[paper.id] = abstract
+        listed = record_pdf(workspace, row)
+        if listed:
+            pdfs.setdefault(paper.id, listed)
         for name in known:
             names.setdefault(name, paper.id)
             if name in pdf_files:
@@ -130,6 +136,7 @@ def paper_detail(workspace: Path, paper_id: str) -> Optional[PaperDetail]:
     note = loaded.notes.get(paper.id)
     return PaperDetail(
         paper=paper, note=read_note(note) if note else None, abstract=loaded.abstracts.get(paper.id), claims=loaded.claims[paper.id],
+        figure_page=figure_page(loaded.pdfs[paper.id]) if paper.id in loaded.pdfs else None,
     )
 
 

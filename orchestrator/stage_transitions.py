@@ -10,7 +10,8 @@ from .config import settings
 from .idle_detector import IdleDetector
 from .markers import _APPROVE_RE, _DONE_RE, _QUESTION_RE, _REJECT_RE
 from .pty_manager import PTYSession
-from .reports import check_stage_report, report_path, source_fingerprint
+from .reports import HYPOTHESIS_DIR, check_handover, check_stage_report, report_path, source_fingerprint
+from .reports.hypotheses import TEMPLATE as _HYPOTHESIS_TEMPLATE
 from .reports.latex import source_mtime
 from .roles import get_role
 from .schemas import AgentStatus, Event
@@ -180,6 +181,8 @@ class StageTransitions:
     ) -> bool:
         """Build the stage report; refuse the marker until it succeeds.
 
+        The literature survey must also leave at least one hypothesis page.
+
         Applies to CLI agents working in a run workspace. Agents started with a
         custom command have their own output contract.
         """
@@ -195,8 +198,16 @@ class StageTransitions:
             adapter = get_adapter(session.cli_for(mem.agent_id))
             if fingerprint == previous or adapter.busy(sess.capture_visible_screen()):
                 return False
-        problem = check_stage_report(workspace, mem.role, reviewed_stage)
         report = report_path(mem.role, reviewed_stage)
+        # Cheap file checks first; they need no LaTeX build.
+        problem = check_handover(workspace, mem.role)
+        fix = (
+            f"Write one page per experiment you propose, {HYPOTHESIS_DIR}/<experiment-id>.md, from the template "
+            f"{_HYPOTHESIS_TEMPLATE}, with research questions, hypotheses and status candidate"
+        )
+        if problem is None:
+            problem = check_stage_report(workspace, mem.role, reviewed_stage)
+            fix = "Fix the LaTeX report, build it with the build command from your instructions, check the PDF"
         if problem is None and report and get_role(mem.role).is_gate and mem.started_at:
             # A repeat review must not pass on the previous round's report.
             if source_mtime(workspace / report) < mem.started_at:
@@ -215,7 +226,7 @@ class StageTransitions:
             data={"marker": marker, "problem": problem, "attempt": failures},
         ))
         if failures >= _MAX_REPORT_FAILURES:
-            question = f"The report failed to build {failures} times: {problem[:600]}"
+            question = f"The stage hand-over was refused {failures} times: {problem[:600]}"
             session.set_attention(mem.agent_id, question)
             session.set_status(mem.agent_id, AgentStatus.paused)
             session.emit(Event(
@@ -225,10 +236,7 @@ class StageTransitions:
             return False
         # One line: a newline would submit the message early in some CLIs.
         detail = " ".join(problem.split())[:900]
-        sess.send_line(
-            f"Marker not accepted: {detail}. Fix the LaTeX report, build it with the build command from "
-            f"your instructions, check the PDF, then print the marker again ({marker})."
-        )
+        sess.send_line(f"Marker not accepted: {detail}. {fix}, then print the marker again ({marker}).")
         return False
 
     def _stage_rejections(self, session: Session, stage: str) -> int:

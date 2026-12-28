@@ -1,4 +1,4 @@
-import type { ArtifactFile, ReportEntry } from "../types";
+import type { ArtifactFile, HypothesisPage, ReportEntry } from "../types";
 import { api, ApiError, BASE, query, seg, send } from "./http";
 
 /** URL of one workspace file. `version` only defeats the browser cache after a rebuild. */
@@ -15,6 +15,7 @@ export interface TextFile {
 export const reportsApi = {
   listReports: () => api<ReportEntry[]>("/reports"),
   listSessionReports: (sid: string) => api<ReportEntry[]>(`/sessions/${seg(sid)}/reports`),
+  listHypotheses: (sid: string) => api<HypothesisPage[]>(`/sessions/${seg(sid)}/hypotheses`),
   compileReport: (run: string, path: string) =>
     api<ReportEntry>(`/reports/${seg(run)}/compile`, send("POST", { path })),
   listFiles: (run: string) => api<ArtifactFile[]>(`/reports/${seg(run)}/files`),

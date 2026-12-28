@@ -573,3 +573,101 @@ def test_agent_question_reported_once_and_does_not_hide_verdicts():
         orch._check_markers(session, "c", fake, MagicMock())
     handoff.assert_called_once()
     assert handoff.call_args.kwargs["kind"] == "approve"
+
+
+# Screens captured from Antigravity CLI 1.6.4.
+AGY_TRUST = """\
+Accessing workspace:
+/w
+Do you trust the contents of this project?
+Antigravity CLI requires permission to read, edit, and execute files here.
+> Yes, I trust this folder
+  No, exit
+  ↑/↓ Navigate · enter Confirm"""
+AGY_MENU = """\
+Antigravity CLI 1.6.4
+> Run the shell command `curl -sI https://example.com | head -1`
+● Ran (curl -sI https://example.com | head -1) (ctrl+o to expand)
+Command
+────────────────────────────────────────
+Requesting permission for:
+   curl -sI https://example.com | head -1
+Run this command?
+> 1. Yes, run command
+  2. Yes, and always allow in this conversation for commands that start with 'curl -sI https://example.com'
+  3. Yes, and always allow for commands that start with 'curl -sI https://example.com' (Persist to settings.json)
+  4. No, cancel
+  ↑/↓ Navigate · tab Amend · ctrl+g edit/expand command
+esc to cancel                                       accept-edits · Gemini Hydrogen · low · ⚑ 1 needs you"""
+AGY_STALLED = """\
+Antigravity CLI 1.6.4
+⚠ Sign-in update needed
+  ⎿  Your sign-in is missing permissions that are now required, so some requests may fail. Run /logout to sign in again.
+⢿ Model unavailable (attempt 2/9), retrying in 48s...
+esc to cancel                                       accept-edits · Gemini Helium · high"""
+AGY_DONE = """\
+Antigravity CLI 1.6.4
+⚠ Sign-in update needed
+  ⎿  Your sign-in is missing permissions that are now required, so some requests may fail. Run /logout to sign in again.
+● Ran (curl -sI https://example.com | head -1) (ctrl+o to expand)
+  HTTP/2 200
+  AGENT_DONE
+? for shortcuts                                     accept-edits · Gemini Hydrogen · low"""
+
+
+def test_antigravity_registered_with_aliases():
+    assert get_adapter("agy").name == "antigravity" and get_adapter("antigravity").command() == "agy"
+
+
+def test_antigravity_launch_resumes_and_cannot_skip_permissions():
+    adapter = get_adapter("antigravity")
+    argv = adapter.build_argv(LaunchContext(prompt="p q", model="gemini-4-hydrogen-low"))
+    assert argv[:1] == ["agy"] and argv[argv.index("--mode") + 1] == "accept-edits"
+    assert argv[argv.index("--model") + 1] == "gemini-4-hydrogen-low" and argv[-2:] == ["--prompt-interactive", "p q"]
+    assert "--conversation" not in argv
+    assert adapter.build_argv(LaunchContext(prompt="p", resume_session_id="abc"))[:3] == ["agy", "--conversation", "abc"]
+    with patch.dict(os.environ, {"DEVIN_ORCH_ANTIGRAVITY_EXTRA_ARGS": "--dangerously-skip-permissions -p --effort low", "DEVIN_ORCH_ANTIGRAVITY_MODE": "auto"}):
+        argv = adapter.build_argv(LaunchContext(prompt="p"))
+    assert "--dangerously-skip-permissions" not in argv and "-p" not in argv and "--effort" in argv
+    assert argv[argv.index("--mode") + 1] == "accept-edits"
+
+
+def test_antigravity_trust_dialog_is_answered_once_and_only_in_the_workspace():
+    adapter = get_adapter("antigravity")
+    assert adapter.startup_action(AGY_TRUST, trusted_workspace=False) is None
+    assert adapter.startup_action(AGY_TRUST, trusted_workspace=True).keys == ("\r",)
+    assert adapter.startup_action(AGY_TRUST.replace("> Yes", "  Yes").replace("  No, exit", "> No, exit"), True).keys == ("\x1b[A",)
+    # The dialog stays on screen once answered, with the banner drawn under it.
+    assert adapter.startup_action(AGY_TRUST + "\n" + AGY_DONE, trusted_workspace=True) is None
+
+
+def test_antigravity_menu_selects_one_time_approval_only():
+    adapter = get_adapter("antigravity")
+    state = adapter.menu_state(AGY_MENU)
+    assert state.active and state.approve_selected
+    assert state.request == "curl -sI https://example.com | head -1"
+    assert not adapter.menu_state(AGY_MENU.replace("> 1. Yes", "  1. Yes").replace("  3. Yes", "> 3. Yes")).approve_selected
+    assert not adapter.menu_state(AGY_DONE).active and not adapter.menu_state(AGY_STALLED).active
+
+
+def test_antigravity_busy_and_errors():
+    adapter = get_adapter("antigravity")
+    assert adapter.busy(AGY_STALLED) and not adapter.busy(AGY_DONE)
+    assert adapter.error_state(AGY_STALLED).startswith("Model unavailable")
+    # The sign-in warning is shown above work that succeeds.
+    assert adapter.error_state(AGY_DONE) is None
+
+
+def test_antigravity_finds_and_exports_its_conversation(tmp_path):
+    import time
+    root = tmp_path / "conversations"
+    root.mkdir()
+    (root / "old.db").write_bytes(b"x")
+    os.utime(root / "old.db", (1, 1))
+    (root / "abc.db").write_bytes(b"data")
+    adapter = get_adapter("antigravity")
+    with patch.dict(os.environ, {"ANTIGRAVITY_HOME": str(tmp_path)}):
+        assert adapter.discover_session_id(None, time.time() - 30) == "abc"
+        assert adapter.discover_session_id(None, None) is None
+        assert adapter.export_trace("abc", None, tmp_path / "out" / "t.db").read_bytes() == b"data"
+        assert adapter.export_trace("missing", None, tmp_path / "x.db") is None

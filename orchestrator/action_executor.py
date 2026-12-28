@@ -20,8 +20,7 @@ class ActionExecutor:
     def _execute_decision(self, session: Session, agent_id: str, decision: ControllerDecision) -> None:
         sess = self.pty.get(agent_id, session.session_id)
         if decision.action == ActionType.wait:
-            time.sleep((decision.duration_ms or 1000) / 1000.0)
-            return
+            return  # the control loop waits, because it must keep reading the terminal
         if decision.action == ActionType.mark_done:
             # Completion is a state transition, not a terminal keystroke. Only
             # validated output markers in _check_markers may advance the stage.

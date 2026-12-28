@@ -115,7 +115,7 @@ class AgentSpec(BaseModel):
     )
     agent_cli: Optional[str] = Field(
         None, max_length=40,
-        description="CLI adapter for this agent (devin, opencode, codex, claude-code); defaults to the session's",
+        description="CLI adapter for this agent (devin, opencode, codex, claude-code, antigravity); defaults to the session's",
     )
     model: Optional[str] = Field(None, max_length=100, description="Model passed to the agent CLI")
     cwd: Optional[str] = Field(None, description="Working directory for the agent")

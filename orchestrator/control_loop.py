@@ -468,6 +468,8 @@ class Orchestrator(StageTransitions, ActionExecutor):
         cli_error_reported: Optional[str] = None
         cli_error_question: Optional[str] = None
         last_stall_check_at = time.time()
+        # Until when the controller chose to wait, and for which screen and input.
+        wait_until, waiting_for = 0.0, None
 
         while not stop_evt.is_set():
             # 0. Per-agent hard timeout check.
@@ -664,6 +666,15 @@ class Orchestrator(StageTransitions, ActionExecutor):
                 if mem.status == AgentStatus.paused:
                     continue
 
+            # The controller chose to wait. Keep draining the terminal meanwhile
+            # (an agent whose output nobody reads can block), and stop waiting
+            # as soon as the screen changes or someone types.
+            if time.time() < wait_until and waiting_for == (
+                visible_now, self._input_versions.get(self._run_key(session.session_id, agent_id), 0)
+            ):
+                stop_evt.wait(settings.poll_interval_s)
+                continue
+
             # 4. Idle -> ask the controller what to do.
             snapshot = session.snapshot_for_controller(agent_id)
             snapshot["agent_cli"] = adapter.display_name
@@ -830,6 +841,9 @@ class Orchestrator(StageTransitions, ActionExecutor):
             if decision.action in (ActionType.send_line, ActionType.send_text) and mem.attention:
                 session.set_attention(agent_id, None)
             self._execute_decision(session, agent_id, decision)
+            if decision.action == ActionType.wait:
+                wait_until = time.time() + (decision.duration_ms or 1000) / 1000.0
+                waiting_for = (visible, input_version)
             # Persist the executed action.
             arec = self._arec(session.session_id, agent_id)
             if arec:

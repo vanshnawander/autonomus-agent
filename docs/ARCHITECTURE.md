@@ -2,22 +2,13 @@
 
 ## System Boundary
 
-The service coordinates CLI coding agents (Devin, OpenCode, Codex, Claude Code, or a plugin) through pseudo-terminals. Each role receives a project-local brief and writes durable artifacts. The controller observes terminal state and returns one structured action; the safety gate decides whether it may execute.
+The service coordinates CLI coding agents (Claude Code, Codex, OpenCode, Antigravity, Devin, or a plugin) through pseudo-terminals. Each role receives a project-local brief and writes durable artifacts. The controller observes terminal state and returns one structured action; the safety gate decides whether it may execute.
 
-~~~text
-Dashboard / REST API
-        |
-        v
-FastAPI -> SessionStore -> Orchestrator control loop
-                             |             |
-                             v             v
-                      OpenRouter       SafetyGate
-                      controller           |
-                              \           /
-                             agent CLI PTY session
-                                      |
-                         workspace + recorder
-~~~
+![Dashboard, orchestrator, controller, safety gate and agent CLIs](assets/architecture.svg)
+
+Every permission menu an agent shows takes the same path:
+
+![An agent's permission menu, the adapter, the safety gate and the controller, then approval or you](assets/approval-flow.svg)
 
 ## Code Map
 
@@ -177,7 +168,7 @@ FastAPI serves dashboard/dist/; build it before server startup. Vite development
 
 | Setting | Default | Purpose |
 |---|---|---|
-| DEVIN_ORCH_AGENT_CLI | claude-code | Default CLI: claude-code, codex, opencode, devin |
+| DEVIN_ORCH_AGENT_CLI | claude-code | Default CLI: claude-code, codex, opencode, antigravity, devin |
 | DEVIN_ORCH_REQUIRE_LATEX_REPORTS | true | Refuse stage markers until the report builds |
 | DEVIN_ORCH_MAX_STAGE_REJECTIONS | 5 | Rejections of one stage before a human decides; 0 = no limit |
 | DEVIN_ORCH_CONFIG_DIR | repository config/ | Dashboard changes to settings and prompts |

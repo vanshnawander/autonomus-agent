@@ -136,7 +136,40 @@ def find_pdfs(workspace: Path) -> dict[str, Path]:
                 stem = path.stem.lower()
                 for name in {stem, *ARXIV_ID.findall(stem)}:
                     found.setdefault(name, path)
+        # One folder per paper, named by its id: pdf/2510.25741/paper.pdf.
+        for sub in sorted(root.iterdir()):
+            if not sub.is_dir() or sub.is_symlink():
+                continue
+            files = [f for f in sorted(sub.glob("*.pdf")) if f.is_file() and not f.is_symlink()]
+            if files:
+                key = sub.name.lower()
+                for name in {key, *ARXIV_ID.findall(key)}:
+                    found.setdefault(name, files[0])
+    # Survey extensions keep PDFs in nested folders such as <topic>/papers/raw.
+    literature = workspace / LITERATURE
+    if literature.is_dir() and literature.resolve().is_relative_to(workspace):
+        for path in sorted(literature.rglob("*.pdf")):
+            if path.is_file() and not path.is_symlink() and path.resolve().is_relative_to(workspace):
+                stem = path.stem.lower()
+                for name in {stem, *ARXIV_ID.findall(stem)}:
+                    found.setdefault(name, path)
     return found
+
+
+def record_pdf(workspace: Path, row: dict[str, Any]) -> Optional[Path]:
+    """The PDF a record points to, only if it is a real file inside the workspace."""
+    for field in ("local_pdf", "pdf_path", "pdf_file", "pdf"):
+        value = row.get(field)
+        if not isinstance(value, str) or not value.strip() or re.match(r"[a-z]+://", value, re.IGNORECASE):
+            continue
+        path = Path(value.strip())
+        path = path if path.is_absolute() else workspace / path
+        try:
+            if path.suffix.lower() == ".pdf" and path.is_file() and not path.is_symlink() and path.resolve().is_relative_to(workspace):
+                return path
+        except OSError:
+            continue
+    return None
 
 
 def read_claims(workspace: Path) -> dict[str, list[Claim]]:

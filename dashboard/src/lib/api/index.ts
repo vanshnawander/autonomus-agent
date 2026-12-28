@@ -8,7 +8,7 @@ import { systemApi } from "./system";
 import { usageApi } from "./usage";
 
 export { errorMessage, isNotFound } from "./http";
-export { paperPdfUrl } from "./library";
+export { paperFigureUrl, paperPdfUrl } from "./library";
 export { reportFileUrl } from "./reports";
 export { openEventStream, openLiveTerminal } from "./streams";
 

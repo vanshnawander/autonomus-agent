@@ -63,7 +63,7 @@ class AgentMemory:
     cwd: Optional[str] = None
     kind: str = "pipeline"
     model: Optional[str] = None
-    # CLI adapter key (devin, opencode, codex, claude-code). None = session default.
+    # CLI adapter key (devin, opencode, codex, claude-code, antigravity). None = session default.
     cli: Optional[str] = None
     # Question the controller escalated to a human; cleared by human input.
     attention: Optional[str] = None

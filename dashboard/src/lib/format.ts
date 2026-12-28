@@ -120,6 +120,17 @@ export const FALLBACK_CLIS: AgentCliInfo[] = [
     notes: "",
   },
   {
+    name: "antigravity",
+    display_name: "Antigravity CLI",
+    description: "Google Antigravity CLI (agy), Gemini models.",
+    installed: false,
+    command: "agy",
+    default_model: null,
+    model_hint: "",
+    capabilities: { resume: true, trace_export: true, session_id_capture: true, model_selection: true },
+    notes: "",
+  },
+  {
     name: "devin",
     display_name: "Devin",
     description: "Devin CLI coding agent.",

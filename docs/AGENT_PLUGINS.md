@@ -7,11 +7,14 @@ The orchestrator drives terminal coding agents through adapter plugins in `orche
 | Devin CLI | `devin` | `devin --permission-mode auto\|smart -- <prompt>` | `-r <id>` | printed / `--export` trace | `--export` at launch |
 | OpenCode | `opencode` | `opencode --standalone --prompt <prompt>` (model set through injected config) | `--session <id>` | `opencode session list` | `opencode session export <id>` |
 | Codex CLI | `codex` | `codex --sandbox workspace-write --ask-for-approval on-request -- <prompt>` | `codex resume <id>` | `~/.codex/sessions` rollout | rollout file |
+| Antigravity CLI | `antigravity` | `agy --mode accept-edits --prompt-interactive <prompt>` | `--conversation <id>` | newest file in `~/.gemini/antigravity-cli/conversations` | that conversation file |
 | Claude Code | `claude-code` | `claude --session-id <uuid> --permission-mode acceptEdits -- <prompt>` | `--resume <id>` | assigned at launch | `~/.claude/projects/*/<id>.jsonl` |
 
-Verified against Devin 3000.11, OpenCode 2.4 (1.x is still supported: the adapter detects the installed major version), Codex 0.164, and Claude Code 2.1.
+Verified against Antigravity CLI 1.6, Devin 3000.11, OpenCode 2.4 (1.x is still supported: the adapter detects the installed major version), Codex 0.164, and Claude Code 2.1.
 
 ## Choosing a CLI
+
+![The Agents step of the new-project form](assets/agent-clis.png)
 
 - Default for every agent: `DEVIN_ORCH_AGENT_CLI=codex` (default `claude-code`).
 - Per session: `"agent_cli": "codex"` in `POST /sessions`, or the CLI picker in the new-session wizard.
@@ -37,6 +40,8 @@ Devin keeps its existing `DEVIN_ORCH_DEVIN_COMMAND`, `DEVIN_ORCH_DEVIN_MODEL`, a
 Extra args can add flags but cannot remove the approval boundary: adapters drop permission-bypass flags such as `--dangerously-skip-permissions`, `--dangerously-bypass-approvals-and-sandbox`, `-p/--print`, Devin's `--permission-mode`, and OpenCode's `--auto` and `--server`.
 
 ## Behaviour that is handled for you
+
+![An agent's permission menu, the adapter, the safety gate and the controller, then approval or you](assets/approval-flow.svg)
 
 - **First-run dialogs.** Claude Code and Codex ask whether to trust each new folder; Claude's default answer is "No, exit". The adapter answers trust dialogs deterministically, only for workspaces under `DEVIN_ORCH_WORKSPACE_ROOT`, and records an `adapter_startup_action` event and audit entry. Codex's self-update prompt, whose default option pipes an installer into `sh`, is always skipped with Escape.
 - **Approval menus.** Each adapter recognises its CLI's tool-approval menu. The controller may confirm only a highlighted one-time approval; "don't ask again" / "allow always" options are never confirmed. Approval requests shown to humans include the menu text.
@@ -66,6 +71,14 @@ DEVIN_ORCH_LLM_MODEL=nvidia/nemotron-3-ultra-550b-a55b:free   # controller
 ~~~
 
 Free models are rate-limited and can take a minute or more per reply; the run waits rather than failing. Free model ids change often, so check the list before relying on one.
+
+## Antigravity CLI
+
+- Alias `agy`. Models come from `agy models`; set one with `DEVIN_ORCH_ANTIGRAVITY_MODEL`. Some are unavailable for an account: `agy -p hi --model <id>` shows whether one works. `gemini-4-hydrogen-low` answered when `gemini-helium-high` kept retrying "Model unavailable".
+- Mode is `accept-edits`; shell commands ask. `--dangerously-skip-permissions`, `--mode auto`, print mode and remote-control flags in extra args are dropped.
+- The folder-trust dialog is answered like the others, but the CLI leaves it on screen afterwards, so the adapter ignores it once the banner is drawn below it.
+- A stalled model (`Model unavailable (attempt n/9)`) pauses the agent as **Needs you**. The `Sign-in update needed` warning alone does not.
+- The conversation id is taken from the newest conversation file, so two Antigravity agents started within seconds of each other can be given the same id.
 
 ## Known limits
 

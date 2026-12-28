@@ -8,3 +8,7 @@ export function useAllReports() {
 export function useProjectReports(sid: string) {
   return useAsync(() => apiClient.listSessionReports(sid), `reports:${sid}`, 10000);
 }
+
+export function useProjectHypotheses(sid: string) {
+  return useAsync(() => apiClient.listHypotheses(sid), `hypotheses:${sid}`, 20000);
+}

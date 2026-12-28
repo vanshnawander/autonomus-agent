@@ -37,7 +37,9 @@ _HIGH_RISK_PATTERNS: tuple[re.Pattern[str], ...] = tuple(
         r"\bgit\s+reset\s+--hard\b",
         r"\bdrop\s+(table|database|schema)\b",
         r"\bdelete\s+from\b",
-        r"\btruncate\b",
+        # The SQL statement and the file tool, not "truncated gradients" or a name.
+        r"\btruncate\s+table\b|\btruncate\s+(?:only\s+)?[\w.\"]+(?:\s*,\s*[\w.\"]+)*\s*(?:;|cascade\b|restart\b|[\"']\s*$)|"
+        r"(?:^|[\n;&|(]\s*|\bxargs\s+|\bsudo\s+)(?:/usr/bin/)?truncate\s+(?:-|\w)",
         r"\bcreate\s+extension\b",
         r"\bdeploy\b.*production",
         r"\bproduction\b.*deploy",

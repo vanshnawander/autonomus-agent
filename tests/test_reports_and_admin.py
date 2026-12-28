@@ -156,6 +156,8 @@ def _gate_setup(tmp_path: Path, pipeline_index: int = 0):
 @needs_latex
 def test_stage_finishes_only_with_a_built_report(tmp_path: Path) -> None:
     session, orch, terminal, screen = _gate_setup(tmp_path)
+    # The survey's hypothesis page is checked in test_hypotheses.py.
+    _write(tmp_path / "outputs/hypotheses/h.md", "# H\n## Research questions\n## Hypotheses\n")
     screen["text"] = "● AGENT_DONE literature-survey"
     check = lambda: orch._check_markers(session, "survey", terminal, Mock())  # noqa: E731
     with patch.object(orch, "start_agent") as start:

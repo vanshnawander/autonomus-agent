@@ -2,8 +2,15 @@ import { LoadError, Meter, Spinner } from "@/components/ui";
 import { useAsync } from "@/hooks/useAsync";
 import { apiClient } from "@/lib/api";
 import { fmtBytes } from "@/lib/format";
+import type { SystemInfo } from "@/lib/types";
 
 const share = (used: number, total: number) => (total ? (used / total) * 100 : 0);
+
+function fanText(fan: NonNullable<SystemInfo["fan"]>): string {
+  const speed = fan.rpm.length ? ` (${fan.rpm.map((rpm) => rpm.toLocaleString()).join(" and ")} rpm)` : "";
+  if (fan.boosted) return `Fans at full speed${speed}${fan.automatic ? " while a run uses the GPU" : ", set by hand"}.`;
+  return `Fans controlled by the laptop${speed}.`;
+}
 
 /** CPU, memory, disk and GPU use of the machine the orchestrator runs on. */
 export function MachineMeters() {
@@ -26,6 +33,7 @@ export function MachineMeters() {
           />
         </div>
       ))}
+      {data.fan && (data.fan.available || data.fan.rpm.length > 0) && <p className="muted small">{fanText(data.fan)}</p>}
     </div>
   );
 }
