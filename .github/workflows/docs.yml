@@ -62,8 +62,9 @@ jobs:
           mike deploy --push --title "dev" dev
           if ! git rev-parse -q --verify "refs/tags/v$version" >/dev/null; then
             mike deploy --push --update-aliases --title "$version" "${version%.*}" latest
-            mike set-default --push latest
           fi
+          # The site root: a redirect that carries its own link-preview tags.
+          mike set-default --push -T docs/theme/redirect.html latest
       - name: Tag and release a new version
         env:
           GH_TOKEN: ${{ github.token }}
@@ -78,6 +79,7 @@ jobs:
         run: |
           mkdir "$RUNNER_TEMP/site"
           git archive gh-pages | tar -x -C "$RUNNER_TEMP/site"
+          cp docs/assets/social-card.png "$RUNNER_TEMP/site/social-card.png"
       - uses: actions/upload-pages-artifact@v3
         with:
           path: ${{ runner.temp }}/site

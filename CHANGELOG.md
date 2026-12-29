@@ -4,6 +4,7 @@ What changed in each version. New work is listed under *Unreleased* until its ve
 
 ## Unreleased
 
+- Docs: links to the documentation show a title, description and picture when shared on X, Slack and similar, including the site's root address. `docs/demo/social_card.py` redraws the picture.
 - Docs: diagrams of the pipeline, the architecture and the approval path, new screenshots of a paper's overview figure and the agent-CLI picker, a retaken demo GIF, and Antigravity added to every CLI list. `docs/demo/diagrams.py` redraws the diagrams and `docs/demo/capture.py` retakes the images.
 - Added the Antigravity CLI (`agy`, key `antigravity`) as a fifth agent CLI: folder-trust and approval-menu handling, resume with `--conversation`, trace copy, and a pause when the model stays unavailable. See `docs/AGENT_PLUGINS.md`.
 - Fixed: the Library showed papers as not downloaded when a record named its PDF (`local_pdf`, `pdf_path`) or the file sat in a nested survey folder such as `<topic>/papers/raw`. Both now count, for files inside the run only.

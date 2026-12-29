@@ -7,6 +7,8 @@ edit_uri: edit/master/docs/
 
 theme:
   name: material
+  # Adds link-preview tags to every page.
+  custom_dir: docs/theme
   # System fonts: no requests to other sites.
   font: false
   icon:
@@ -40,6 +42,7 @@ plugins:
       canonical_version: latest
 
 extra:
+  social_card: https://vanshnawander.github.io/autonomus-agent/social-card.png
   version:
     provider: mike
     default: latest
@@ -60,6 +63,7 @@ markdown_extensions:
 exclude_docs: |
   demo/
   references/
+  theme/
   requirements.txt
   MAINTAINER_HANDOFF.md
   RESEARCH_QUALITY_AUDIT.md
